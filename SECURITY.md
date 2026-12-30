@@ -61,6 +61,7 @@ PowerShell でも同じ事ができます:
 - 鍵がコピーされた疑いがある時は、名前に覚えがある端末でも取り消して、連携し直してください。
 - どれか分からない時は、サーバーをアンインストールし、「鍵と記録も消す」で「はい」を選びます。すべての端末の連携が切れます。
 - Tailscale を使っている場合は、Tailscale の管理画面でもその端末を削除します。
+- **Bluetooth のマウス・キーボードとして使っていた端末は、取り消しても Windows とのペアリングが残ります。** Windows の「設定」→「Bluetooth とデバイス」からも、その端末を削除します。
 - **端末に残っている会話の写しや保存したファイルは、取り消しても消えません。**
 - スマホや PC 版のアプリの画面で接続先を削除しても、**PC 側の鍵は取り消されません**。
 
@@ -113,7 +114,7 @@ At the PC: open **"Linked devices"** in the Start menu (or from the QR code wind
 & "C:\Program Files\pc-remote\pc-remote-cmd.exe" pcclient-del <name>  # desktop app key
 ```
 
-Revoke any name you do not recognise. If you suspect a key was copied, remove that device even though you know its name, and link it again. If unsure, uninstall the server and choose to delete keys and logs. Remove the device in Tailscale too. Chats and files already on the device are not erased. Deleting a connection inside the phone or desktop app **does not revoke the key on the PC**. The PC shows a message when a new device is linked and when a linked device connects from a network it has not used before. Connections over USB and from the desktop app on the same PC are not announced, but the first time such a key is used from another network is. When you update from a version without these notices, the server tells you once how many devices are linked and records the network of each device's first connection without a notice; remove any device you don't recognise. These notices appear only while the server is running and are not a security boundary (software running as the same user can rewrite the key and record files), so check "Linked devices" now and then.
+Revoke any name you do not recognise. If you suspect a key was copied, remove that device even though you know its name, and link it again. If unsure, uninstall the server and choose to delete keys and logs. Remove the device in Tailscale too. **If it was used as a Bluetooth mouse and keyboard, the Windows pairing remains after you revoke the key: also remove it in Windows Settings → "Bluetooth & devices".** Chats and files already on the device are not erased. Deleting a connection inside the phone or desktop app **does not revoke the key on the PC**. The PC shows a message when a new device is linked and when a linked device connects from a network it has not used before. Connections over USB and from the desktop app on the same PC are not announced, but the first time such a key is used from another network is. When you update from a version without these notices, the server tells you once how many devices are linked and records the network of each device's first connection without a notice; remove any device you don't recognise. These notices appear only while the server is running and are not a security boundary (software running as the same user can rewrite the key and record files), so check "Linked devices" now and then.
 
 ### Reporting a vulnerability
 **Do not open a public issue.** Use GitHub private vulnerability reporting: [Report a vulnerability](https://github.com/koba-ai-apps/wa-ai/security/advisories/new). Include the version, steps and impact; never paste keys, QR codes or personal data. Only the latest version gets fixes, and as a personal project no response time is promised.

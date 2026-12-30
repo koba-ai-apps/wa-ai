@@ -8,7 +8,7 @@
 
 PC で動かしている AI のコーディング支援ツールを、**スマホ（Android）や別の PC から見て、送って、許可の確認に答える**ためのソフトです。**ベータ版**です。
 
-紹介と使い方: <https://koba-ai-apps.github.io/wa-ai/>
+紹介と使い方: <https://koba-ai-apps.github.io/wa-ai/> ・ 機能と設定: [Wiki](https://koba-ai-apps.github.io/wa-ai/wiki.html)
 
 - **3 社の AI の会話をまとめて**: Claude Code・Codex・Antigravity（ほかに、ACP という共通の方式で話す AI ツールの一部）
 - **PC の画面も操作**: スマホから、または Wa-Ai の PC 版から別の PC を操作します
@@ -21,6 +21,7 @@ PC で動かしている AI のコーディング支援ツールを、**スマ�
 ![PC 版の画面。左に会話の一覧、右の Claude の会話で git push の許可を待っていて、「拒否」と「許可」のボタンがある](docs/img/pc-waiting-ja.webp)
 
 *PC 版の画面（中身は見本の会話です）。AI が許可を待っています。*
+<!-- 写しに出さない: 画面の写真をここに 1 スマホと PC 版を並べた全体の写真 -->
 
 ### できる事
 - 会話の一覧を見る・続きを送る・新しい会話を始める
@@ -31,6 +32,7 @@ PC で動かしている AI のコーディング支援ツールを、**スマ�
 
 AI ごとに、できる事に差があります。できない時は画面にその理由が出る作りです。
 
+<!-- 写しに出さない: 画面の写真をここに 2 スマホの会話と、許可の確認のカード -->
 
 ### 必要な物
 | 物 | 条件 |
@@ -84,6 +86,17 @@ PC 版の「ほかの PC をつなぐ」は、SSH で入れる PC が対象で�
 </p>
 
 *連携すると、会話の様子が見られます。左は Codex が作業中、右は Antigravity が終わった会話です（中身は見本です）。*
+<!-- 写しに出さない: 画面の写真をここに 4 PC 版の「はじめに」の画面 -->
+<!-- 写しに出さない: 画面の写真をここに 5 スマホの「QR で連携」の画面（QR コードは写さない・ぼかす） -->
+
+### ターミナルで始めた Claude の会話の許可も出す
+Wa-Ai から始めた会話の許可は、そのままスマホと PC 版に出ます。ターミナルなどで始めた Claude の会話の許可や質問も出したい時は、PC の PowerShell で次を 1 回だけ実行します。
+
+```powershell
+& "C:\Program Files\pc-remote\pc-remote-cmd.exe" hookperm-install
+```
+
+Claude Code の設定ファイル（`~/.claude/settings.json`）に Wa-Ai の連携を足します（先に控えを取り、ほかの設定には触りません）。新しく始めた会話から効きます。やめる時は、最後を `hookperm-uninstall` に替えて実行します。
 
 ### 外出先で使う（Tailscale）
 [Tailscale](https://tailscale.com/download) は、自分の端末どうしを安全につなぐ別の会社のサービスです。
@@ -119,6 +132,8 @@ Tailscale をサーバーより**後から**入れた時は、サーバーのイ
 - 相手の画面の解像度を自動で合わせる
 - PC 版で自分の PC の画面を映す
 
+<!-- 写しに出さない: 画面の写真をここに 6 PC 版の「リモート」の窓 -->
+<!-- 写しに出さない: 画面の写真をここに 7 スマホの画面共有 -->
 
 ### 「Windows によって PC が保護されました」が出る訳
 このソフトのインストーラーには**コード署名（発行元を証明する電子署名）がありません**。そのため、Windows の SmartScreen が警告を出します。
@@ -136,6 +151,7 @@ Tailscale をサーバーより**後から**入れた時は、サーバーのイ
 
 sha256 の一致で分かるのは「公開した物と同じファイルである」事だけです。安全を保証する物ではありません。
 
+<!-- 写しに出さない: 画面の写真をここに 8 SmartScreen の警告と「詳細情報」の場所 -->
 
 ### 分からない時は、AI に手伝ってもらう
 Wa-Ai を使う PC には、AI のソフトが入っています。下の文をそのまま貼ると、手順を 1 手ずつ案内してもらえます。最後の（ここに書く）は、自分の言葉に書き替えます。AI は間違える事があります。
@@ -210,7 +226,7 @@ PC のサーバーと PC 版は、新しいインストーラーを [Releases](h
 
 Wa-Ai lets you **watch, answer and approve the AI coding assistants running on your PC from an Android phone or from another PC**. This is a **beta**.
 
-Website: <https://koba-ai-apps.github.io/wa-ai/>
+Website: <https://koba-ai-apps.github.io/wa-ai/> · Features and settings: [Wiki](https://koba-ai-apps.github.io/wa-ai/wiki.html)
 
 - **Chats from three vendors in one place**: Claude Code, Codex and Antigravity (plus some tools that speak ACP, a common agent protocol)
 - **Control the PC screen too**: from your phone, or from the Wa-Ai desktop app on another PC
@@ -223,6 +239,7 @@ Website: <https://koba-ai-apps.github.io/wa-ai/>
 ![Desktop app: chat list on the left, a Claude chat on the right waiting for permission to run git push, with Deny and Allow buttons](docs/img/pc-waiting-en.webp)
 
 *The desktop app, showing sample chats. The AI is waiting for your permission.*
+<!-- 写しに出さない: 画面の写真をここに（英語）1 スマホと PC 版を並べた全体の写真 -->
 
 ### What you can do
 - Browse chats, send follow-ups, start new chats
@@ -268,6 +285,15 @@ If you only use the phone, you can skip step 2.
 </p>
 
 *Once linked, you can follow your chats: Codex working (left) and Antigravity done (right). Sample chats.*
+
+### Prompts from Claude chats started in a terminal
+Prompts from chats you start in Wa-Ai appear on the phone and desktop app right away. To also see prompts and questions from Claude chats started elsewhere, such as a terminal, run this once in PowerShell on the PC:
+
+```powershell
+& "C:\Program Files\pc-remote\pc-remote-cmd.exe" hookperm-install
+```
+
+It adds the Wa-Ai hook to Claude Code's settings file (`~/.claude/settings.json`), after making a backup and without touching other settings. It applies to chats you start afterwards. To remove it, run the same command with `hookperm-uninstall`.
 
 ### Away from home
 Install [Tailscale](https://tailscale.com/download) on the PC and the phone and sign in with the same account. If it does not connect, pair again with the QR code. If you installed Tailscale **after** the server, run the server installer again (it adds the Windows Firewall permission). You do not need Tailscale on the same Wi-Fi.

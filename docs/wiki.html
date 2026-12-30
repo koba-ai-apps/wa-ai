@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'sha256-jHomO2+UFYCqL4ie3A5kuMvRebv/oHyXrMV0GNPRHdg=' 'sha256-+VZWwrg+TiuJRuDsXiThT7PYDynOvH/PKpCbeyK8g+E='; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Wa-Ai（和・エーアイ）の Wiki。入れ方と連携、AI の会話と許可、スマホでの PC の操作、画面共有、設定の一覧、安全、困った時。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='22' fill='%23F2EDE4'/%3E%3Cpath d='M28 48Q36 90 54 54Q72 90 80 48' fill='none' stroke='%232E5D8A' stroke-width='8.5' stroke-linecap='round'/%3E%3Ccircle cx='54' cy='36' r='7.5' fill='%23B5472F'/%3E%3C/svg%3E">
+<title>Wiki｜Wa-Ai（和・エーアイ）</title>
+<link rel="canonical" href="https://koba-ai-apps.github.io/wa-ai/wiki.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Wiki｜Wa-Ai（和・エーアイ）">
+<meta property="og:description" content="Wa-Ai（和・エーアイ）の Wiki。入れ方と連携、AI の会話と許可、スマホでの PC の操作、画面共有、設定の一覧、安全、困った時。">
+<meta property="og:url" content="https://koba-ai-apps.github.io/wa-ai/wiki.html">
+<meta property="og:image" content="https://koba-ai-apps.github.io/wa-ai/img/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+// 描く前に、言葉（前に選んだ方・無ければブラウザの言葉）とテーマを決める（ちらつかせない）
+(() => {
+  const root = document.documentElement;
+  let l, m = '';
+  try { l = localStorage.getItem('waai-lang'); } catch {}
+  if (l !== 'ja' && l !== 'en') l = /^ja/i.test(navigator.language || '') ? 'ja' : 'en';
+  root.lang = l;
+  if (l === 'en') document.title = 'Wiki | Wa-Ai';
+  try { m = sessionStorage.getItem('waai-wiki-theme'); } catch {}
+  if (m !== 'light' && m !== 'dark') m = '';
+  root.dataset.theme = m || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  root.dataset.themeMode = m || 'auto';
+})();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f1eee7;
+    --fg: #23272b;
+    --muted: #565249;
+    --header-bg: rgba(241, 238, 231, 0.88);
+    --sidebar-bg: rgba(246, 243, 236, 0.78);
+    --surface: rgba(253, 251, 246, 0.80);
+    --surface-hover: rgba(235, 229, 217, 0.75);
+    --border: rgba(138, 130, 116, 0.38);
+    --border-muted: rgba(138, 130, 116, 0.22);
+    --code-bg: rgba(251, 248, 242, 0.88);
+    --code-head-bg: rgba(235, 229, 217, 0.84);
+    --inline-code-bg: rgba(138, 130, 116, 0.16);
+    --accent: #234e78;
+    --accent-subtle: rgba(35, 78, 120, 0.08);
+    --shu: #b5472f;
+    --shu-text: #9b351e;
+    --shu-subtle: rgba(181, 71, 47, 0.10);
+    --shu-border: rgba(181, 71, 47, 0.45);
+    --badge-bg: rgba(253, 251, 246, 0.80);
+    --kbd-bg: rgba(253, 251, 246, 0.85);
+    --sans: system-ui, -apple-system, "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --header-h: 56px;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1c1e22;
+    --fg: #ece8e0;
+    --muted: #a6a198;
+    --header-bg: rgba(28, 30, 34, 0.88);
+    --sidebar-bg: rgba(22, 24, 28, 0.82);
+    --surface: rgba(34, 37, 43, 0.80);
+    --surface-hover: rgba(46, 50, 58, 0.85);
+    --border: rgba(130, 135, 148, 0.30);
+    --border-muted: rgba(130, 135, 148, 0.18);
+    --code-bg: rgba(22, 24, 28, 0.88);
+    --code-head-bg: rgba(34, 37, 43, 0.90);
+    --inline-code-bg: rgba(130, 135, 148, 0.24);
+    --accent: #7ab3e6;
+    --accent-subtle: rgba(122, 179, 230, 0.11);
+    --shu: #c85c3f;
+    --shu-text: #f0896b;
+    --shu-subtle: rgba(226, 120, 88, 0.14);
+    --shu-border: rgba(226, 120, 88, 0.50);
+    --badge-bg: rgba(34, 37, 43, 0.85);
+    --kbd-bg: rgba(22, 24, 28, 0.85);
+  }
+
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    position: relative;
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.72;
+    background: transparent;
+    color: var(--fg);
+    overflow-x: clip;
+    min-height: 100vh;
+  }
+  canvas#paper {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  a { color: var(--accent); text-decoration: none; text-underline-offset: 0.2em; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 2px solid var(--shu); outline-offset: 2px; border-radius: 4px; }
+
+  code {
+    font-family: var(--mono);
+    font-size: 0.87em;
+    background: var(--inline-code-bg);
+    padding: 0.15em 0.42em;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .shu-em {
+    color: var(--shu-text);
+    font-weight: 700;
+  }
+
+  /* 固定ヘッダー */
+  header.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: var(--header-h);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 clamp(14px, 2.5vw, 24px);
+    background: var(--header-bg);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .menu-btn {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--fg);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    flex: none;
+  }
+  .menu-btn:hover { background: var(--surface-hover); }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--fg);
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+    flex: none;
+  }
+  .brand:hover { text-decoration: none; }
+  .brand svg { width: 26px; height: 26px; flex: none; }
+  .brand-badge {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--shu-text);
+    background: var(--shu-subtle);
+    border: 1px solid var(--shu-border);
+    border-radius: 999px;
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+
+  .search-trigger {
+    margin-left: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    min-width: 210px;
+    padding: 0 8px 0 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--muted);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .search-trigger:hover { border-color: var(--shu-border); color: var(--fg); }
+  .search-trigger svg { width: 14px; height: 14px; flex: none; }
+  .search-trigger .kbd-wrap { margin-left: auto; display: inline-flex; gap: 3px; }
+  kbd {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1;
+    padding: 3px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--kbd-bg);
+    color: var(--muted);
+  }
+
+  .top-nav {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
+  .top-nav a {
+    color: var(--muted);
+    font-weight: 500;
+    padding: 4px 2px;
+  }
+  .top-nav a:hover { color: var(--shu-text); text-decoration: none; }
+
+  .theme-seg {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    padding: 2px;
+    gap: 2px;
+    flex: none;
+  }
+  .theme-seg button {
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    min-height: 24px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .theme-seg button:hover { color: var(--fg); }
+  .theme-seg button[aria-pressed="true"] {
+    background: var(--shu);
+    color: #fff;
+    font-weight: 600;
+  }
+
+  /* 3カラムレイアウト */
+  .layout {
+    display: grid;
+    grid-template-columns: 268px minmax(0, 1fr) 220px;
+    max-width: 1440px;
+    margin: 0 auto;
+    align-items: start;
+  }
+
+  /* 左サイドバー */
+  aside.sidebar {
+    position: sticky;
+    top: var(--header-h);
+    height: calc(100vh - var(--header-h));
+    overflow-y: auto;
+    padding: 18px 14px 40px;
+    background: var(--sidebar-bg);
+    backdrop-filter: blur(6px);
+    border-right: 1px solid var(--border);
+  }
+  .search-wrap { margin-bottom: 16px; }
+  .search-input-box { position: relative; }
+  .search-input-box svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%;
+    height: 34px;
+    padding: 0 10px 0 30px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--fg);
+    font: inherit;
+    font-size: 13px;
+  }
+  .search-wrap input::placeholder { color: var(--muted); }
+  .search-wrap input:focus {
+    outline: none;
+    border-color: var(--shu);
+    box-shadow: 0 0 0 3px var(--shu-subtle);
+  }
+  .search-meta {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    padding-left: 2px;
+  }
+
+  .nav-group { padding: 10px 0; border-top: 1px solid var(--border-muted); }
+  .nav-group:first-of-type { border-top: 0; padding-top: 2px; }
+  .nav-cat {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fg);
+    padding: 4px 8px;
+    letter-spacing: 0.02em;
+  }
+  .nav-list, .nav-sub { list-style: none; padding: 0; margin: 0; }
+  .nav-list a {
+    display: block;
+    padding: 5px 8px;
+    border-radius: 0 6px 6px 0;
+    border-left: 2px solid transparent;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .nav-list a:hover {
+    background: var(--surface-hover);
+    color: var(--fg);
+    text-decoration: none;
+  }
+  .nav-list a.active {
+    background: var(--shu-subtle);
+    border-left-color: var(--shu);
+    color: var(--shu-text);
+    font-weight: 700;
+  }
+  .nav-sub {
+    margin: 2px 0 4px 12px;
+    padding-left: 10px;
+    border-left: 1px solid var(--border);
+  }
+  .nav-sub a {
+    font-size: 12.5px;
+    padding: 3px 8px;
+    border-left: 2px solid transparent;
+  }
+
+  /* 中央ドキュメント本文（フラット） */
+  main.doc {
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 32px clamp(20px, 4vw, 48px) 72px;
+  }
+  .doc-header {
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+  .crumb {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .crumb a { color: var(--muted); }
+  .crumb a:hover { color: var(--shu-text); }
+  h1 {
+    font-size: clamp(26px, 3.2vw, 34px);
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+  .lead {
+    margin-top: 10px;
+    font-size: 15.5px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .pill {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fg);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 10px;
+  }
+  .pill.shu {
+    color: var(--shu-text);
+    background: var(--shu-subtle);
+    border-color: var(--shu-border);
+    font-weight: 600;
+  }
+
+  section.wiki-sec {
+    margin-top: 40px;
+    scroll-margin-top: calc(var(--header-h) + 20px);
+  }
+  section.wiki-sec.is-hidden { display: none; }
+
+  h2 {
+    font-size: clamp(20px, 2.2vw, 24px);
+    font-weight: 700;
+    line-height: 1.35;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--fg);
+  }
+  .h-anchor {
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 0.85em;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    text-decoration: none;
+  }
+  h2:hover .h-anchor, h3:hover .h-anchor, .h-anchor:focus-visible { opacity: 1; text-decoration: none; color: var(--shu-text); }
+
+  h3 {
+    font-size: 16.5px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 28px 0 10px;
+    scroll-margin-top: calc(var(--header-h) + 20px);
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    color: var(--fg);
+  }
+
+  p + p, p + ul, ul + p, p + ol, ol + p, p + .code-box, .code-box + p, p + .callout, .callout + p {
+    margin-top: 12px;
+  }
+  ul, ol { padding-left: 1.55em; margin-top: 10px; }
+  li + li { margin-top: 6px; }
+
+  /* 仕組み3要素（一般的なカード） */
+  .arch-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .arch-box {
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .arch-box b {
+    display: block;
+    font-size: 14px;
+    margin-bottom: 4px;
+    color: var(--fg);
+  }
+  .arch-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--code-head-bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 1px 7px;
+    margin-bottom: 6px;
+  }
+  .arch-box.key-role .arch-tag {
+    color: var(--shu-text);
+    background: var(--shu-subtle);
+    border-color: var(--shu-border);
+  }
+
+  /* 表（標準ドキュメント風） */
+  .table-wrap {
+    overflow-x: auto;
+    margin-top: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 520px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  td:first-child {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  th {
+    background: var(--code-head-bg);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tbody tr:nth-child(even) { background: rgba(127, 127, 127, 0.04); }
+  tr:last-child td { border-bottom: 0; }
+
+  /* Note（藍） / Caution（朱）コールアウト */
+  .callout {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-left: 4px solid var(--accent);
+    background: var(--accent-subtle);
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    line-height: 1.65;
+  }
+  .callout.warn {
+    border-left-color: var(--shu);
+    background: var(--shu-subtle);
+  }
+  .callout-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
+    font-size: 13.5px;
+  }
+  .callout.warn .callout-title { color: var(--shu-text); }
+  .callout-title svg { width: 15px; height: 15px; flex: none; }
+
+  /* コードブロック（言語ヘッダー + コピーボタン） */
+  .code-box {
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--code-bg);
+    overflow: hidden;
+  }
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 10px 6px 14px;
+    background: var(--code-head-bg);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .copy-btn {
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--fg);
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 10px;
+    min-height: 24px;
+    cursor: pointer;
+  }
+  .copy-btn:hover { background: var(--surface-hover); border-color: var(--shu-border); color: var(--shu-text); }
+  .code-box pre {
+    margin: 0;
+    padding: 14px 16px;
+    font: 13.5px/1.6 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: var(--fg);
+    overflow-x: auto;
+  }
+  .code-box pre code { background: none; padding: 0; border-radius: 0; font-size: inherit; }
+
+  /* 折りたたみ FAQ */
+  details.faq {
+    margin-top: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  details.faq summary {
+    padding: 11px 14px;
+    font-weight: 600;
+    font-size: 14.5px;
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--code-head-bg);
+    border-radius: 8px;
+  }
+  details.faq[open] summary {
+    border-bottom: 1px solid var(--border);
+    border-radius: 8px 8px 0 0;
+  }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary svg {
+    width: 16px;
+    height: 16px;
+    color: var(--shu-text);
+    flex: none;
+    transition: transform 0.15s ease;
+  }
+  details.faq[open] summary svg { transform: rotate(90deg); }
+  details.faq .faq-body {
+    padding: 12px 16px 14px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  /* 検索 0 件表示 */
+  .empty-state {
+    display: none;
+    text-align: center;
+    padding: 40px 20px;
+    margin-top: 28px;
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    background: var(--surface);
+  }
+  .empty-state.show { display: block; }
+
+  /* 前後ページナビゲーション */
+  .doc-pager {
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .pager-link {
+    display: block;
+    padding: 12px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .pager-link:hover {
+    border-color: var(--shu);
+    background: var(--surface-hover);
+    text-decoration: none;
+  }
+  .pager-link.next { text-align: right; }
+  .pager-label { display: block; font-size: 11.5px; color: var(--muted); margin-bottom: 2px; }
+  .pager-title { display: block; font-size: 14px; font-weight: 600; color: var(--fg); }
+  .pager-link:hover .pager-title { color: var(--shu-text); }
+
+  footer.doc-foot {
+    margin-top: 24px;
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* 右サイドバー（ページ内目次） */
+  aside.toc {
+    position: sticky;
+    top: var(--header-h);
+    max-height: calc(100vh - var(--header-h));
+    overflow-y: auto;
+    padding: 32px 18px 24px 8px;
+    font-size: 12.5px;
+  }
+  .toc-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--fg);
+    margin-bottom: 10px;
+    padding-left: 12px;
+  }
+  .toc ul {
+    list-style: none;
+    padding: 0;
+    border-left: 1px solid var(--border);
+  }
+  .toc a {
+    display: block;
+    padding: 4px 0 4px 12px;
+    color: var(--muted);
+    border-left: 2px solid transparent;
+    margin-left: -1px;
+    line-height: 1.45;
+  }
+  .toc a:hover { color: var(--fg); text-decoration: none; }
+  .toc a.active {
+    color: var(--shu-text);
+    border-left-color: var(--shu);
+    font-weight: 700;
+  }
+  .toc a.toc-sub { padding-left: 22px; font-size: 12px; }
+
+  /* モバイルドロワー背景 */
+  .backdrop {
+    display: none;
+    position: fixed;
+    inset: var(--header-h) 0 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 30;
+  }
+
+  @media (max-width: 1180px) {
+    .layout { grid-template-columns: 252px minmax(0, 1fr); }
+    aside.toc { display: none; }
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .menu-btn { display: inline-flex; }
+    .search-trigger { min-width: 0; width: 34px; padding: 0; justify-content: center; margin-left: 4px; }
+    .search-trigger span, .search-trigger .kbd-wrap { display: none; }
+    .brand-badge, .top-nav a.hide-sm { display: none; }
+    aside.sidebar {
+      position: fixed;
+      left: 0;
+      top: var(--header-h);
+      bottom: 0;
+      width: min(86vw, 300px);
+      z-index: 35;
+      transform: translateX(-105%);
+      transition: transform 0.2s ease;
+      box-shadow: 4px 0 20px rgba(0, 0, 0, 0.25);
+    }
+    body.drawer-open aside.sidebar { transform: translateX(0); }
+    body.drawer-open .backdrop { display: block; }
+    main.doc { padding: 24px 16px 56px; }
+    .arch-grid { grid-template-columns: minmax(0, 1fr); }
+    .doc-pager { grid-template-columns: minmax(0, 1fr); }
+    .pager-link.next { text-align: left; }
+    .top-nav { gap: 8px; }
+    .theme-seg button { padding: 3px 7px; font-size: 11.5px; }
+  }
+  @media (max-width: 420px) {
+    header.topbar { gap: 8px; padding: 0 10px; }
+    .brand { font-size: 14px; gap: 6px; }
+    .brand svg { width: 22px; height: 22px; }
+    .search-trigger { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    aside.sidebar, .h-anchor, details.faq summary svg { transition: none; }
+  }
+
+  /* 言葉（紹介ページ・使い方と同じ鍵 waai-lang） */
+  html[lang="ja"] .en, html[lang="en"] .ja { display: none !important; }
+  .brand svg { border-radius: 6px; }
+  .skip { position: absolute; left: 12px; top: -80px; z-index: 50; padding: 8px 14px; background: var(--bg); border: 2px solid var(--shu); }
+  .skip:focus { top: 8px; }
+  .nav-group.cont { border-top: 0; padding-top: 0; margin-top: -8px; }
+  td:first-child { white-space: normal; min-width: 9em; }
+  td:first-child code { white-space: nowrap; }
+  td:first-child kbd { white-space: nowrap; }
+  figure { margin: 18px 0 0; }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; }
+  figcaption { margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .looks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 4px 14px; }
+  .theme-seg button { min-height: 28px; }
+  .code-box + .callout, .table-wrap + p, .arch-grid + p, .shot + p, .callout + h3 { margin-top: 14px; }
+  .arch-grid + p.ja + p.en, .table-wrap + p.ja + p.en { margin-top: 14px; }
+  @media (max-width: 600px) { table { min-width: 0; font-size: 13.5px; } th, td { padding: 9px 10px; } td:first-child { min-width: 7em; } td:first-child code, td:first-child kbd { white-space: normal; } th { white-space: normal; } }
+  @media (max-width: 900px) { .theme-seg button { min-height: 40px; min-width: 40px; } .menu-btn { height: 40px; } header.topbar { height: auto; min-height: var(--header-h); flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px; } :root { --header-h: 104px; } .top-nav { width: 100%; margin-left: 0; justify-content: space-between; } }
+  @media print { header.topbar, aside.sidebar, aside.toc, canvas#paper, .copy-btn { display: none !important; } .layout { display: block; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#doc"><span class="ja">本文へ移動</span><span class="en" lang="en">Skip to content</span></a>
+<canvas id="paper" aria-hidden="true"></canvas>
+<header class="topbar">
+  <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="sidebar"><span class="ja">目次</span><span class="en" lang="en">Menu</span></button>
+  <a class="brand" href="index.html"><svg viewBox="0 0 108 108" aria-hidden="true"><rect width="108" height="108" rx="22" fill="#F2EDE4"/><path d="M 28 48 Q 36 90 54 54 Q 72 90 80 48" fill="none" stroke="#2E5D8A" stroke-width="8.5" stroke-linecap="round"/><circle cx="54" cy="36" r="7.5" fill="#B5472F"/></svg><span>Wa-Ai</span><span class="brand-badge">Wiki</span></a>
+  <button type="button" class="search-trigger" id="search-trigger" aria-label="検索 / Search"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"/></svg><span><span class="ja">Wiki を検索…</span><span class="en" lang="en">Search the wiki…</span></span><span class="kbd-wrap"><kbd>Ctrl</kbd><kbd>K</kbd></span></button>
+  <div class="top-nav">
+    <a class="hide-sm" href="guide.html"><span class="ja">使い方</span><span class="en" lang="en">How to use</span></a>
+    <a class="hide-sm" href="https://github.com/koba-ai-apps/wa-ai">GitHub</a>
+    <div class="theme-seg" role="group" aria-label="言語 / Language"><button type="button" data-l="ja" lang="ja">日本語</button><button type="button" data-l="en" lang="en">English</button></div>
+    <div class="theme-seg" role="group" aria-label="表示テーマ / Theme"><button type="button" data-theme-choice="auto"><span class="ja">自動</span><span class="en" lang="en">Auto</span></button><button type="button" data-theme-choice="light"><span class="ja">明</span><span class="en" lang="en">Light</span></button><button type="button" data-theme-choice="dark"><span class="ja">暗</span><span class="en" lang="en">Dark</span></button></div>
+  </div>
+</header>
+<div class="backdrop" id="backdrop"></div>
+<div class="layout">
+<aside class="sidebar" id="sidebar" aria-label="目次 / Contents">
+  <div class="search-wrap"><div class="search-input-box"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"/></svg><input type="search" id="search" aria-label="Wiki 内を検索 / Search this wiki"></div><div class="search-meta" id="search-meta" role="status"></div></div>
+  <nav>
+<div class="nav-group" data-sec-group="intro"><div class="nav-cat"><span class="ja">はじめに</span><span class="en" lang="en">Getting started</span></div><ul class="nav-list"><li><a href="#intro"><span class="ja">Wa-Ai の仕組み</span><span class="en" lang="en">How Wa-Ai works</span></a><ul class="nav-sub"><li><a href="#intro-req"><span class="ja">必要な物</span><span class="en" lang="en">Requirements</span></a></li></ul></li></ul></div>
+<div class="nav-group cont" data-sec-group="setup"><ul class="nav-list"><li><a href="#setup"><span class="ja">入れ方と連携</span><span class="en" lang="en">Install and link</span></a><ul class="nav-sub"><li><a href="#setup-pc"><span class="ja">PC に入れる</span><span class="en" lang="en">On the PC</span></a></li><li><a href="#setup-hash"><span class="ja">ファイルを確かめる</span><span class="en" lang="en">Check the file</span></a></li><li><a href="#setup-phone"><span class="ja">スマホを連携する</span><span class="en" lang="en">Link the phone</span></a></li><li><a href="#setup-ts"><span class="ja">外出先から使う</span><span class="en" lang="en">Use it away from home</span></a></li><li><a href="#setup-pcs"><span class="ja">ほかの PC をつなぐ</span><span class="en" lang="en">Connect other PCs</span></a></li></ul></li></ul></div>
+<div class="nav-group" data-sec-group="chat"><div class="nav-cat"><span class="ja">使い方</span><span class="en" lang="en">Using it</span></div><ul class="nav-list"><li><a href="#chat"><span class="ja">AI の会話</span><span class="en" lang="en">AI chats</span></a><ul class="nav-sub"><li><a href="#chat-status"><span class="ja">会話の状態</span><span class="en" lang="en">Chat status</span></a></li><li><a href="#chat-approve"><span class="ja">許可と質問に答える</span><span class="en" lang="en">Answer prompts and questions</span></a></li><li><a href="#chat-hook"><span class="ja">ターミナルで始めた Claude の会話の許可も出す</span><span class="en" lang="en">Show prompts from Claude chats started in a terminal</span></a></li><li><a href="#chat-limits"><span class="ja">Antigravity の決まり</span><span class="en" lang="en">Notes on Antigravity</span></a></li><li><a href="#chat-files"><span class="ja">ファイルと画像</span><span class="en" lang="en">Files and images</span></a></li><li><a href="#chat-usage"><span class="ja">使用量</span><span class="en" lang="en">Usage</span></a></li></ul></li></ul></div>
+<div class="nav-group cont" data-sec-group="phone"><ul class="nav-list"><li><a href="#phone"><span class="ja">スマホで PC を操作する</span><span class="en" lang="en">Control the PC from the phone</span></a><ul class="nav-sub"><li><a href="#phone-touch"><span class="ja">タッチパッド</span><span class="en" lang="en">Touchpad</span></a></li><li><a href="#phone-screen"><span class="ja">画面共有</span><span class="en" lang="en">Screen sharing</span></a></li><li><a href="#phone-text"><span class="ja">文字の入力</span><span class="en" lang="en">Typing</span></a></li><li><a href="#phone-route"><span class="ja">接続の切り替え</span><span class="en" lang="en">Switching connections</span></a></li></ul></li></ul></div>
+<div class="nav-group cont" data-sec-group="desktop"><ul class="nav-list"><li><a href="#desktop"><span class="ja">PC 版と画面共有</span><span class="en" lang="en">Desktop app and screen sharing</span></a><ul class="nav-sub"><li><a href="#desktop-remote"><span class="ja">別の PC の画面を操作する</span><span class="en" lang="en">Control another PC's screen</span></a></li><li><a href="#desktop-term"><span class="ja">ターミナル</span><span class="en" lang="en">Terminal</span></a></li><li><a href="#desktop-cannot"><span class="ja">できない事（今の版）</span><span class="en" lang="en">Not supported yet</span></a></li></ul></li></ul></div>
+<div class="nav-group" data-sec-group="settings"><div class="nav-cat"><span class="ja">設定</span><span class="en" lang="en">Settings</span></div><ul class="nav-list"><li><a href="#settings"><span class="ja">設定の一覧</span><span class="en" lang="en">Settings reference</span></a><ul class="nav-sub"><li><a href="#settings-phone"><span class="ja">スマホ（⚙）</span><span class="en" lang="en">Phone (⚙)</span></a></li><li><a href="#settings-desktop"><span class="ja">PC 版</span><span class="en" lang="en">Desktop app</span></a></li><li><a href="#settings-config"><span class="ja">サーバー（config.json）</span><span class="en" lang="en">Server (config.json)</span></a></li><li><a href="#settings-look"><span class="ja">見た目を変える</span><span class="en" lang="en">Change the look</span></a></li></ul></li></ul></div>
+<div class="nav-group" data-sec-group="safety"><div class="nav-cat"><span class="ja">安全と管理</span><span class="en" lang="en">Safety and upkeep</span></div><ul class="nav-list"><li><a href="#safety"><span class="ja">安全</span><span class="en" lang="en">Safety</span></a><ul class="nav-sub"><li><a href="#safety-can"><span class="ja">鍵の種類とできる事</span><span class="en" lang="en">Kinds of keys</span></a></li><li><a href="#safety-lost"><span class="ja">端末をなくした時</span><span class="en" lang="en">Lost or stolen device</span></a></li><li><a href="#safety-admin"><span class="ja">管理者のウィンドウ</span><span class="en" lang="en">Administrator windows</span></a></li><li><a href="#safety-how"><span class="ja">守りの作り</span><span class="en" lang="en">Protections</span></a></li><li><a href="#safety-privacy"><span class="ja">プライバシー</span><span class="en" lang="en">Privacy</span></a></li></ul></li></ul></div>
+<div class="nav-group cont" data-sec-group="trouble"><ul class="nav-list"><li><a href="#trouble"><span class="ja">困った時</span><span class="en" lang="en">Troubleshooting</span></a><ul class="nav-sub"><li><a href="#trouble-log"><span class="ja">記録を見る</span><span class="en" lang="en">Logs</span></a></li><li><a href="#trouble-report"><span class="ja">知らせる</span><span class="en" lang="en">Report a problem</span></a></li></ul></li></ul></div>
+<div class="nav-group cont" data-sec-group="upkeep"><ul class="nav-list"><li><a href="#upkeep"><span class="ja">更新と消し方</span><span class="en" lang="en">Updating and removing</span></a><ul class="nav-sub"><li><a href="#upkeep-update"><span class="ja">更新する</span><span class="en" lang="en">Update</span></a></li><li><a href="#upkeep-remove"><span class="ja">消す</span><span class="en" lang="en">Remove</span></a></li><li><a href="#upkeep-beta"><span class="ja">ベータ版について</span><span class="en" lang="en">About the beta</span></a></li></ul></li></ul></div>
+  </nav>
+</aside>
+<main class="doc" id="doc">
+<div class="doc-header">
+  <div class="crumb"><a href="index.html">Wa-Ai</a><span>/</span><span>Wiki</span></div>
+  <h1>Wa-Ai Wiki</h1>
+  <p class="ja lead">AI の会話をスマホや別の PC から扱うための、機能・設定・困った時の説明です。初めて入れる時は、図つきの<a href="guide.html">使い方</a>から読んでください。</p>
+<p class="en lead" lang="en">Features, settings and troubleshooting for handling your AI chats from a phone or another PC. New here? Start with the illustrated <a href="guide.html">How to use</a> page.</p>
+  <div class="meta-row"><span class="pill shu"><span class="ja">ベータ版</span><span class="en" lang="en">Beta</span></span><span class="pill"><span class="ja">無料・MIT ライセンス</span><span class="en" lang="en">Free · MIT license</span></span><span class="pill"><span class="ja">版 1.0.16 の説明</span><span class="en" lang="en">Covers version 1.0.16</span></span></div>
+</div>
+<div class="empty-state" id="empty-state"><span class="ja">一致する項目が見つかりませんでした。別の言葉で検索してみてください。</span><span class="en" lang="en">No matches. Try another word.</span></div>
+<section class="wiki-sec" id="intro">
+<h2><span class="ja">Wa-Ai の仕組み</span><span class="en" lang="en">How Wa-Ai works</span> <a class="h-anchor" href="#intro" aria-label="link">#</a></h2>
+<p class="ja">Wa-Ai は、PC で動かしている AI のコーディング支援ツール（Claude Code・Codex・Antigravity など）を、<b>スマホや別の PC から見て、送って、許可の確認に答える</b>ためのソフトです。</p>
+<p class="en" lang="en">Wa-Ai lets you <b>watch, answer and approve</b> the AI coding assistants running on your PC (Claude Code, Codex, Antigravity and more) from your phone or another PC.</p>
+<div class="arch-grid"><div class="arch-box key-role"><span class="arch-tag"><span class="ja">PC・必須</span><span class="en" lang="en">PC · required</span></span><b><span class="ja">サーバー</span><span class="en" lang="en">The server</span></b><span class="ja">AI が動く PC に入れます。スマホや PC 版は、ここにつながります。</span><span class="en" lang="en">Goes on the PC where the AI runs. The phone and the desktop app connect to it.</span></div>
+<div class="arch-box"><span class="arch-tag"><span class="ja">Android</span><span class="en" lang="en">Android</span></span><b><span class="ja">スマホのアプリ</span><span class="en" lang="en">The phone app</span></b><span class="ja">会話を読み、続きを送り、許可に答えます。PC のマウスとキーボードにもなります。</span><span class="en" lang="en">Read chats, send follow-ups, answer prompts, and use it as the PC's mouse and keyboard.</span></div>
+<div class="arch-box"><span class="arch-tag"><span class="ja">Windows・任意</span><span class="en" lang="en">Windows · optional</span></span><b><span class="ja">PC 版</span><span class="en" lang="en">The desktop app</span></b><span class="ja">会話を広い画面で見ます。別の PC の画面も操作できます。</span><span class="en" lang="en">Chats on a big screen, plus control of other PCs' screens.</span></div></div>
+<p class="ja">端末と PC は、USB・同じ Wi-Fi・Tailscale・Bluetooth のどれかで<b>直接つながります</b>。作者の中継サーバーやアカウント登録はありません。</p>
+<p class="en" lang="en">Devices connect <b>directly</b> to your PC over USB, the same Wi-Fi, Tailscale or Bluetooth. There is no relay server run by the author and no Wa-Ai account.</p>
+<div class="callout warn"><div class="callout-title"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Zm0 3.1L3.05 13h9.9ZM7.25 7h1.5v3.2h-1.5Zm.75 4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/></svg><span class="ja">注意</span><span class="en" lang="en">Caution</span></div><span class="ja">連携した端末は、その PC をほぼ全部操作できます。使う前に<a href="#safety">安全</a>の章を読んでください。</span><span class="en" lang="en">A paired device can control nearly everything on that PC. Read the <a href="#safety">Safety</a> chapter before you start.</span></div>
+<h3 id="intro-req"><span class="ja">必要な物</span><span class="en" lang="en">Requirements</span> <a class="h-anchor" href="#intro-req" aria-label="link">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">物</span><span class="en" lang="en">Item</span></th><th><span class="ja">条件</span><span class="en" lang="en">Requirement</span></th></tr></thead>
+<tbody>
+<tr><td><span class="ja">AI を動かす PC</span><span class="en" lang="en">PC that runs the AI</span></td><td>Windows 11</td></tr>
+<tr><td><span class="ja">AI ツール</span><span class="en" lang="en">AI tools</span></td><td><span class="ja">自分で入れて、ログインしておく</span><span class="en" lang="en">Install and sign in yourself</span></td></tr>
+<tr><td><span class="ja">スマホ</span><span class="en" lang="en">Phone</span></td><td><span class="ja">Android 11 以上</span><span class="en" lang="en">Android 11 or later</span></td></tr>
+<tr><td><span class="ja">外出先で使う時</span><span class="en" lang="en">Away from home</span></td><td><span class="ja">PC とスマホの両方に <a href="https://tailscale.com/download">Tailscale</a></span><span class="en" lang="en"><a href="https://tailscale.com/download">Tailscale</a> on both the PC and the phone</span></td></tr>
+</tbody></table></div>
+<p class="ja">Windows 11 以外の Windows では確かめていません。iPhone・Mac・Linux 向けの配布物はありません。</p>
+<p class="en" lang="en">Other Windows versions have not been tested. There are no builds for iPhone, Mac or Linux.</p>
+</section>
+<section class="wiki-sec" id="setup">
+<h2><span class="ja">入れ方と連携</span><span class="en" lang="en">Install and link</span> <a class="h-anchor" href="#setup" aria-label="link">#</a></h2>
+<p class="ja">配布物は <a href="https://github.com/koba-ai-apps/wa-ai/releases">Releases</a> にあります。図つきの手順は<a href="guide.html">使い方</a>のページにあります。</p>
+<p class="en" lang="en">Downloads are on <a href="https://github.com/koba-ai-apps/wa-ai/releases">Releases</a>. The <a href="guide.html">How to use</a> page has the illustrated steps.</p>
+<h3 id="setup-pc"><span class="ja">PC に入れる</span><span class="en" lang="en">On the PC</span> <a class="h-anchor" href="#setup-pc" aria-label="link">#</a></h3>
+<ol>
+<li><span class="ja"><code>waai-receiver-setup-&lt;版&gt;.exe</code> を実行します（サーバー）。管理者の確認が出ます。</span><span class="en" lang="en">Run <code>waai-receiver-setup-&lt;version&gt;.exe</code> (the server). It asks for administrator approval.</span></li>
+<li><span class="ja">「管理者のウィンドウも操作する」は、ふつうは入れないままにします。</span><span class="en" lang="en">Usually leave “Also control administrator windows” off.</span></li>
+<li><span class="ja">今のネットワークを Wi-Fi 接続に使うかを聞かれます。自宅など、信頼できるネットワークでだけ「はい」を選びます。</span><span class="en" lang="en">It asks whether to use the current network for Wi-Fi. Say yes only on a network you trust.</span></li>
+<li><span class="ja">PC の画面でも会話を見る時は、<code>waai-pc-setup-&lt;版&gt;.exe</code> も実行し、「はじめに」で「この PC とつなぐ」を押します。</span><span class="en" lang="en">To see chats on the PC too, run <code>waai-pc-setup-&lt;version&gt;.exe</code> and choose “Connect this PC” on the “Get started” screen.</span></li>
+</ol>
+<h3 id="setup-hash"><span class="ja">ファイルを確かめる</span><span class="en" lang="en">Check the file</span> <a class="h-anchor" href="#setup-hash" aria-label="link">#</a></h3>
+<p class="ja">インストーラーにはコード署名がないため、「Windows によって PC が保護されました」と出ます。実行する前に、値が Releases の sha256 と同じか確かめてください。違う時は、実行せずに削除します。命令の中の <code>1.0.16</code> は、取ったファイルの版に合わせます。</p>
+<p class="en" lang="en">The installers are not code-signed, so Windows shows “Windows protected your PC”. Before running one, compare its value with the sha256 on the release page. If it differs, delete the file. Change <code>1.0.16</code> in the command to the version you downloaded.</p>
+<div class="code-box"><div class="code-head"><span>PowerShell</span><button type="button" class="copy-btn"><span class="ja">コピー</span><span class="en" lang="en">Copy</span></button></div><pre><code>Get-FileHash .\waai-receiver-setup-1.0.16.exe -Algorithm SHA256</code></pre></div>
+<p class="ja">同じなら、警告の画面で「詳細情報」→「実行」を押します。同じ値は「公開した物と同じファイル」という意味で、安全の保証ではありません。</p>
+<p class="en" lang="en">If it matches, choose “More info” and then “Run anyway”. A match only shows it is the file that was published; it is not a guarantee of safety.</p>
+<h3 id="setup-phone"><span class="ja">スマホを連携する</span><span class="en" lang="en">Link the phone</span> <a class="h-anchor" href="#setup-phone" aria-label="link">#</a></h3>
+<ol>
+<li><span class="ja">スマホで <code>waai-&lt;版&gt;.apk</code> を開いて入れます。「提供元不明のアプリ」の許可は、入れる時だけにします。</span><span class="en" lang="en">Open <code>waai-&lt;version&gt;.apk</code> on the phone. Allow installing from that source for this install only.</span></li>
+<li><span class="ja">PC で QR コードを出します。PC 版の「スマホを連携」か、スタートメニューの「Wa-Ai を連携（QR）」です。</span><span class="en" lang="en">Show the QR code on the PC: “Link a phone” in the desktop app, or “Link Wa-Ai (QR)” in the Start menu.</span></li>
+<li><span class="ja">スマホの Wa-Ai で「QR コードを読み取る」を押して読み取ります。</span><span class="en" lang="en">Press “Scan the QR code” in Wa-Ai on the phone and scan it.</span></li>
+<li><span class="ja">スマホに出た 4 桁の番号を PC に入れて、「決める」を押します。</span><span class="en" lang="en">Type the 4-digit number shown on the phone into the PC and press “OK”.</span></li>
+</ol>
+<div class="callout warn"><div class="callout-title"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Zm0 3.1L3.05 13h9.9ZM7.25 7h1.5v3.2h-1.5Zm.75 4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/></svg><span class="ja">注意</span><span class="en" lang="en">Caution</span></div><span class="ja">QR コードは 2 分で期限が切れ、1 回だけ使えます。番号も 2 分以内に入れます。連携の鍵が入っているので、人に見せたり写真に写したりしないでください。</span><span class="en" lang="en">The QR code expires in 2 minutes and works once. Enter the number within 2 minutes too. It carries the linking key: don't show it to others or let it appear in photos.</span></div>
+<h3 id="setup-ts"><span class="ja">外出先から使う</span><span class="en" lang="en">Use it away from home</span> <a class="h-anchor" href="#setup-ts" aria-label="link">#</a></h3>
+<ol>
+<li><span class="ja">PC とスマホに Tailscale を入れ、同じアカウントでログインします。</span><span class="en" lang="en">Install Tailscale on the PC and the phone and sign in with the same account.</span></li>
+<li><span class="ja">サーバーより後に Tailscale を入れた時は、サーバーのインストーラーをもう一度実行します（ファイアウォールの許可が足されます）。</span><span class="en" lang="en">If you installed Tailscale after the server, run the server installer again (it adds the firewall permission).</span></li>
+<li><span class="ja">つながらない時は、QR コードで連携し直します。</span><span class="en" lang="en">If it doesn't connect, link again with the QR code.</span></li>
+</ol>
+<h3 id="setup-pcs"><span class="ja">ほかの PC をつなぐ</span><span class="en" lang="en">Connect other PCs</span> <a class="h-anchor" href="#setup-pcs" aria-label="link">#</a></h3>
+<p class="ja">PC 版の「ほかの PC をつなぐ」は、SSH で入れる PC が対象です。つなぎ先にもサーバーを入れておきます。一覧で選んで押した PC にだけ接続します。</p>
+<p class="en" lang="en">“Connect other PCs” in the desktop app works for PCs you can reach by SSH. Install the server on them first. Only the PCs you pick are contacted.</p>
+</section>
+<section class="wiki-sec" id="chat">
+<h2><span class="ja">AI の会話</span><span class="en" lang="en">AI chats</span> <a class="h-anchor" href="#chat" aria-label="link">#</a></h2>
+<p class="ja">一覧から会話を開くと、AI の返事や使った道具が順に並びます。下の欄から続きを送れます。新しい会話も、AI と作業フォルダを選んで始められます。PC のターミナルで開いている会話は、読めても続きは送れません。ターミナルを閉じてから送ります。</p>
+<p class="en" lang="en">Open a chat from the list to see the AI's replies and the tools it used. Send follow-ups from the box at the bottom, or start a new chat by choosing an AI and a working folder. A chat that is open in a terminal on the PC can be read but not continued; close the terminal first.</p>
+<figure class="shot"><img class="ja" src="img/shot-claude.webp" width="1440" height="810" loading="lazy" decoding="async" alt="AI が許可を待っている会話（見本）"><img class="en" lang="en" src="img/shot-claude-en.webp" width="1440" height="810" loading="lazy" decoding="async" alt="A chat waiting for your permission (sample)"><figcaption><span class="ja">AI が許可を待っている会話（見本）</span><span class="en" lang="en">A chat waiting for your permission (sample)</span></figcaption></figure>
+<h3 id="chat-status"><span class="ja">会話の状態</span><span class="en" lang="en">Chat status</span> <a class="h-anchor" href="#chat-status" aria-label="link">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">状態</span><span class="en" lang="en">Status</span></th><th><span class="ja">意味</span><span class="en" lang="en">Meaning</span></th></tr></thead>
+<tbody>
+<tr><td><span class="ja">返事待ち</span><span class="en" lang="en">Waiting for reply</span></td><td><span class="ja">AI が許可や選択など、あなたの返事を待っています</span><span class="en" lang="en">The AI is waiting for your reply (permission or a choice)</span></td></tr>
+<tr><td><span class="ja">作業中</span><span class="en" lang="en">Working</span></td><td><span class="ja">AI が作業を進めています</span><span class="en" lang="en">The AI is working</span></td></tr>
+<tr><td><span class="ja">待機中</span><span class="en" lang="en">Ready</span></td><td><span class="ja">すぐに送れます</span><span class="en" lang="en">Ready to send right away</span></td></tr>
+<tr><td><span class="ja">止まっている</span><span class="en" lang="en">Stopped</span></td><td><span class="ja">送ると起こし直します</span><span class="en" lang="en">Sending restarts the chat</span></td></tr>
+<tr><td><span class="ja">失敗</span><span class="en" lang="en">Failed</span></td><td><span class="ja">送れなかった文があります</span><span class="en" lang="en">A message couldn't be sent</span></td></tr>
+</tbody></table></div>
+<h3 id="chat-approve"><span class="ja">許可と質問に答える</span><span class="en" lang="en">Answer prompts and questions</span> <a class="h-anchor" href="#chat-approve" aria-label="link">#</a></h3>
+<p class="ja">AI が命令の実行などの許可を求めると、カードに中身が出ます。<b>内容を読んでから</b>答えてください。AI からの 3 択などの質問も、ボタンか自分の言葉で答えられます。</p>
+<p class="en" lang="en">When the AI asks for permission, a card shows what it wants to do. <b>Read it before you answer.</b> You can also answer the AI's multiple-choice questions with a button or in your own words.</p>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">会話</span><span class="en" lang="en">Chat</span></th><th><span class="ja">許可に答える</span><span class="en" lang="en">Answer permission</span></th><th><span class="ja">質問に答える</span><span class="en" lang="en">Answer questions</span></th></tr></thead>
+<tbody>
+<tr><td><span class="ja">Wa-Ai から始めた会話（Claude・Codex・Antigravity）</span><span class="en" lang="en">Started from Wa-Ai (Claude, Codex, Antigravity)</span></td><td><span class="ja">できる</span><span class="en" lang="en">Yes</span></td><td><span class="ja">できる</span><span class="en" lang="en">Yes</span></td></tr>
+<tr><td><span class="ja">ターミナルなどで始めた Claude の会話</span><span class="en" lang="en">Claude chats started elsewhere, such as a terminal</span></td><td><span class="ja"><a href="#chat-hook">設定をすると</a>できる</span><span class="en" lang="en">Yes, <a href="#chat-hook">after a one-time setup</a></span></td><td><span class="ja"><a href="#chat-hook">設定をすると</a>できる</span><span class="en" lang="en">Yes, <a href="#chat-hook">after a one-time setup</a></span></td></tr>
+<tr><td><span class="ja">Antigravity の CLI の会話に、Wa-Ai から続きを送った物</span><span class="en" lang="en">Antigravity CLI chats you continue from Wa-Ai</span></td><td><span class="ja">できる</span><span class="en" lang="en">Yes</span></td><td><span class="ja">できる</span><span class="en" lang="en">Yes</span></td></tr>
+<tr><td><span class="ja">Antigravity のアプリの会話</span><span class="en" lang="en">Chats in the Antigravity app</span></td><td><span class="ja">PC の画面で答える</span><span class="en" lang="en">Answer on the PC</span></td><td><span class="ja">できる（サーバー 1.0.16 以降）</span><span class="en" lang="en">Yes (server 1.0.16 or later)</span></td></tr>
+</tbody></table></div>
+<div class="callout"><div class="callout-title"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm0 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM7.25 7h1.5v5h-1.5Zm.75-3.25a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg><span class="ja">メモ</span><span class="en" lang="en">Note</span></div><span class="ja"><code>rm -rf</code> や <code>git push --force</code> などの危ない命令は、Wa-Ai からは許可できません。ターミナルの会話では PC の画面で答えます。Wa-Ai から始めた会話では断られます。</span><span class="en" lang="en">Risky commands such as <code>rm -rf</code> or <code>git push --force</code> can't be approved from Wa-Ai. In terminal chats, answer on the PC; in chats started from Wa-Ai, they are refused.</span></div>
+<div class="callout"><div class="callout-title"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm0 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM7.25 7h1.5v5h-1.5Zm.75-3.25a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg><span class="ja">メモ</span><span class="en" lang="en">Note</span></div><span class="ja">Antigravity のアプリの質問に答える時は、PC でアプリを開いたままにしておきます。最小化していても構いません。</span><span class="en" lang="en">To answer questions from the Antigravity app, keep the app open on the PC. It can be minimized.</span></div>
+<h3 id="chat-hook"><span class="ja">ターミナルで始めた Claude の会話の許可も出す</span><span class="en" lang="en">Show prompts from Claude chats started in a terminal</span> <a class="h-anchor" href="#chat-hook" aria-label="link">#</a></h3>
+<p class="ja">PC の PowerShell で、次を 1 回だけ実行します。Claude Code の設定ファイル（<code>~/.claude/settings.json</code>）に Wa-Ai の連携を足します。書き替える前に控えを取り、ほかの設定には触りません。</p>
+<p class="en" lang="en">Run this once in PowerShell on the PC. It adds the Wa-Ai hook to Claude Code's settings file (<code>~/.claude/settings.json</code>). It makes a backup first and leaves other settings alone.</p>
+<div class="code-box"><div class="code-head"><span>PowerShell</span><button type="button" class="copy-btn"><span class="ja">コピー</span><span class="en" lang="en">Copy</span></button></div><pre><code>&amp; "C:\Program Files\pc-remote\pc-remote-cmd.exe" hookperm-install</code></pre></div>
+<p class="ja">新しく始めた会話から効きます。やめる時は、次を実行します。</p>
+<p class="en" lang="en">It applies to chats you start afterwards. To remove it, run this.</p>
+<div class="code-box"><div class="code-head"><span>PowerShell</span><button type="button" class="copy-btn"><span class="ja">コピー</span><span class="en" lang="en">Copy</span></button></div><pre><code>&amp; "C:\Program Files\pc-remote\pc-remote-cmd.exe" hookperm-uninstall</code></pre></div>
+<h3 id="chat-limits"><span class="ja">Antigravity の決まり</span><span class="en" lang="en">Notes on Antigravity</span> <a class="h-anchor" href="#chat-limits" aria-label="link">#</a></h3>
+<ul>
+<li><span class="ja">ターミナルで始めた会話に Wa-Ai から続きを送ると、「毎回確認する」で動きます。計画だけ（plan）の会話も、許可すればファイルを編集できるようになります。</span><span class="en" lang="en">A chat started in a terminal runs in ask-every-time mode when you continue it from Wa-Ai, so a plan-only chat can edit files if you approve it.</span></li>
+</ul>
+<h3 id="chat-files"><span class="ja">ファイルと画像</span><span class="en" lang="en">Files and images</span> <a class="h-anchor" href="#chat-files" aria-label="link">#</a></h3>
+<p class="ja">対応する会話では、クリップのボタンからファイルを付けて送れます。スマホで保存したファイルは「ダウンロード」の <code>Wa-Ai</code> フォルダに入ります。</p>
+<p class="en" lang="en">In supported chats, use the clip button to attach files. Files you save on the phone go to the <code>Wa-Ai</code> folder in Downloads.</p>
+<h3 id="chat-usage"><span class="ja">使用量</span><span class="en" lang="en">Usage</span> <a class="h-anchor" href="#chat-usage" aria-label="link">#</a></h3>
+<p class="ja">AI の使用量の目安と、枠が戻る時刻を見られます。各社の公式ツールに問い合わせた値で、会話の文は送りません。</p>
+<p class="en" lang="en">See approximate AI usage and when it resets. The numbers come from each vendor's own tool; no chat text is sent.</p>
+</section>
+<section class="wiki-sec" id="phone">
+<h2><span class="ja">スマホで PC を操作する</span><span class="en" lang="en">Control the PC from the phone</span> <a class="h-anchor" href="#phone" aria-label="link">#</a></h2>
+<h3 id="phone-touch"><span class="ja">タッチパッド</span><span class="en" lang="en">Touchpad</span> <a class="h-anchor" href="#phone-touch" aria-label="link">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">指の動き</span><span class="en" lang="en">Gesture</span></th><th><span class="ja">PC の動き</span><span class="en" lang="en">What it does</span></th></tr></thead>
+<tbody>
+<tr><td><span class="ja">1 本指でなぞる・タップ</span><span class="en" lang="en">Swipe / tap with one finger</span></td><td><span class="ja">カーソルを動かす・左クリック</span><span class="en" lang="en">Move the cursor / left click</span></td></tr>
+<tr><td><span class="ja">2 本指でなぞる・タップ</span><span class="en" lang="en">Swipe / tap with two fingers</span></td><td><span class="ja">スクロール・右クリック</span><span class="en" lang="en">Scroll / right click</span></td></tr>
+<tr><td><span class="ja">2 回タップしてそのまま動かす</span><span class="en" lang="en">Tap twice and keep moving</span></td><td><span class="ja">ドラッグ</span><span class="en" lang="en">Drag</span></td></tr>
+<tr><td><span class="ja">3 本指でタップ</span><span class="en" lang="en">Tap with three fingers</span></td><td>Ctrl+Enter</td></tr>
+<tr><td><span class="ja">3 本指でなぞる</span><span class="en" lang="en">Swipe with three fingers</span></td><td><span class="ja">左右＝ウィンドウの切り替え、上＝タスクビュー、下＝デスクトップ</span><span class="en" lang="en">Sideways: switch windows. Up: Task View. Down: desktop</span></td></tr>
+<tr><td><span class="ja">画面の左右の端から内側へなぞる</span><span class="en" lang="en">Swipe in from the left or right edge</span></td><td><span class="ja">キーパネル（Enter・Esc・Ctrl・矢印など）を出す</span><span class="en" lang="en">Open the key panel (Enter, Esc, Ctrl, arrows)</span></td></tr>
+</tbody></table></div>
+<h3 id="phone-screen"><span class="ja">画面共有</span><span class="en" lang="en">Screen sharing</span> <a class="h-anchor" href="#phone-screen" aria-label="link">#</a></h3>
+<ul>
+<li><span class="ja">「画面」のボタンで PC の画面を出します。長押しで画質を替えます。</span><span class="en" lang="en">The “Screen” button shows the PC screen. Long-press it to change the quality.</span></li>
+<li><span class="ja">タップで左クリック、なぞるとスクロール、長押しで右クリック、2 本指で拡大と移動です。</span><span class="en" lang="en">Tap to left-click, swipe to scroll, long-press to right-click, and pinch to zoom and pan.</span></li>
+<li><span class="ja">「閲覧のみ」にすると、触っても PC は動きません。</span><span class="en" lang="en">With “View only” on, touches don't reach the PC.</span></li>
+<li><span class="ja">PC の音をスマホで鳴らせます（設定の「よく使う操作」）。</span><span class="en" lang="en">You can play the PC's sound on the phone (in Settings, under “Quick actions”).</span></li>
+</ul>
+<h3 id="phone-text"><span class="ja">文字の入力</span><span class="en" lang="en">Typing</span> <a class="h-anchor" href="#phone-text" aria-label="link">#</a></h3>
+<p class="ja">上の入力欄で文を整えてから「送信」を押すと、PC にまとめて貼り付けます。確定した字をすぐ送る「直接入力」も選べます（設定の「文字入力」）。</p>
+<p class="en" lang="en">Write in the input field at the top and press “Send” to paste it into the PC in one go. You can also turn on direct input, which sends confirmed text right away (Settings → “Text input and chat”).</p>
+<h3 id="phone-route"><span class="ja">接続の切り替え</span><span class="en" lang="en">Switching connections</span> <a class="h-anchor" href="#phone-route" aria-label="link">#</a></h3>
+<ul>
+<li><span class="ja">接続先のボタンをタップすると、つなぐ PC を替えられます。長押しすると、今の経路（USB・Wi-Fi・Tailscale・Bluetooth）が出ます。</span><span class="en" lang="en">Tap the connection button to switch PCs. Long-press it to see the current route (USB, Wi-Fi, Tailscale or Bluetooth).</span></li>
+<li><span class="ja">ロック画面と管理者の確認（UAC）は、画面共有では操作できません。前もって Bluetooth で PC とペアリングしておくと操作できます（設定の「Bluetooth マウス・キーボード」）。その画面はスマホに映らないので、PC の画面を見ながら使います。送れる文字は英数字だけです。</span><span class="en" lang="en">The lock screen and administrator (UAC) prompts can't be controlled through screen sharing. Pair the phone with the PC over Bluetooth beforehand to operate them (Settings → “Bluetooth mouse and keyboard”). Those screens don't appear on the phone, so watch the PC's screen; text is limited to letters and numbers.</span></li>
+</ul>
+</section>
+<section class="wiki-sec" id="desktop">
+<h2><span class="ja">PC 版と画面共有</span><span class="en" lang="en">Desktop app and screen sharing</span> <a class="h-anchor" href="#desktop" aria-label="link">#</a></h2>
+<figure class="shot"><img class="ja" src="img/shot-codex.webp" width="1440" height="810" loading="lazy" decoding="async" alt="PC 版の画面。Codex が作業中の会話（見本）"><img class="en" lang="en" src="img/shot-codex-en.webp" width="1440" height="810" loading="lazy" decoding="async" alt="The desktop app with a Codex chat at work (sample)"><figcaption><span class="ja">PC 版の画面。Codex が作業中の会話（見本）</span><span class="en" lang="en">The desktop app with a Codex chat at work (sample)</span></figcaption></figure>
+<h3 id="desktop-remote"><span class="ja">別の PC の画面を操作する</span><span class="en" lang="en">Control another PC's screen</span> <a class="h-anchor" href="#desktop-remote" aria-label="link">#</a></h3>
+<p class="ja">「リモート」を開いて PC を選び、映った画面をクリックすると操作が始まります。マウスとキーボードがそのまま相手に届きます。日本語も、相手の PC の日本語入力で打てます。</p>
+<p class="en" lang="en">Open “Remote”, pick a PC, and click its screen to start controlling. Your mouse and keyboard go straight to it, so you type with the other PC's own input method, including Japanese.</p>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">キー</span><span class="en" lang="en">Key</span></th><th><span class="ja">動き</span><span class="en" lang="en">What it does</span></th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Q</kbd></td><td><span class="ja">操作を終える</span><span class="en" lang="en">Stop controlling</span></td></tr>
+<tr><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Enter</kbd></td><td><span class="ja">全画面を終える</span><span class="en" lang="en">Leave full screen</span></td></tr>
+</tbody></table></div>
+<p class="ja">操作していない時は、<kbd>Ctrl</kbd> と <kbd>+</kbd>・<kbd>-</kbd>・<kbd>0</kbd> で Wa-Ai の画面を拡大・縮小できます。操作中は、このキーも相手の PC に届きます。</p>
+<p class="en" lang="en">When you are not controlling, <kbd>Ctrl</kbd> with <kbd>+</kbd>, <kbd>-</kbd> or <kbd>0</kbd> zooms Wa-Ai. While controlling, these keys go to the other PC too.</p>
+<div class="callout warn"><div class="callout-title"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Zm0 3.1L3.05 13h9.9ZM7.25 7h1.5v3.2h-1.5Zm.75 4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/></svg><span class="ja">注意</span><span class="en" lang="en">Caution</span></div><span class="ja">画面を映している間、相手の PC は自動でロックされません。</span><span class="en" lang="en">While its screen is being shared, the other PC doesn't lock automatically.</span></div>
+<p class="ja">動いている間は動画で送り、止まるとくっきりした静止画に替わります。回線の速さに合わせて、大きさと枚数を変えます。</p>
+<p class="en" lang="en">The screen is sent as video and switches to a sharp still image when it stops moving. Size and frame rate follow your connection speed.</p>
+<h3 id="desktop-term"><span class="ja">ターミナル</span><span class="en" lang="en">Terminal</span> <a class="h-anchor" href="#desktop-term" aria-label="link">#</a></h3>
+<p class="ja">PC 版からは、つないだ PC のターミナルを開けます。スマホの鍵では、最初は使えません。</p>
+<p class="en" lang="en">The desktop app can open a terminal on the connected PC. Phone keys can't use it by default.</p>
+<h3 id="desktop-cannot"><span class="ja">できない事（今の版）</span><span class="en" lang="en">Not supported yet</span> <a class="h-anchor" href="#desktop-cannot" aria-label="link">#</a></h3>
+<ul>
+<li><span class="ja">ロック画面・ログイン画面・管理者の確認（UAC）の操作</span><span class="en" lang="en">Controlling the lock screen, sign-in screen or UAC prompts</span></li>
+<li><span class="ja">管理者として動くアプリの操作（インストールで選んだ場合を除く）</span><span class="en" lang="en">Controlling apps running as administrator (unless you chose that at install)</span></li>
+<li><span class="ja">PC 版で相手の音を聞く・コピーの自動共有・解像度の自動合わせ</span><span class="en" lang="en">Sound in the desktop app, automatic clipboard sharing, matching the remote resolution</span></li>
+</ul>
+</section>
+<section class="wiki-sec" id="settings">
+<h2><span class="ja">設定の一覧</span><span class="en" lang="en">Settings reference</span> <a class="h-anchor" href="#settings" aria-label="link">#</a></h2>
+<h3 id="settings-phone"><span class="ja">スマホ（⚙）</span><span class="en" lang="en">Phone (⚙)</span> <a class="h-anchor" href="#settings-phone" aria-label="link">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">項目</span><span class="en" lang="en">Item</span></th><th><span class="ja">できる事</span><span class="en" lang="en">What it covers</span></th></tr></thead>
+<tbody>
+<tr><td><span class="ja">よく使う操作</span><span class="en" lang="en">Quick actions</span></td><td><span class="ja">PC の音・閲覧のみ・入力バー・キーパネル</span><span class="en" lang="en">PC audio, view only, input bar, key panel</span></td></tr>
+<tr><td><span class="ja">文字入力</span><span class="en" lang="en">Text input and chat</span></td><td><span class="ja">チャット画面・返信パネル・直接入力・送信後の Enter</span><span class="en" lang="en">Chat screen, reply panel, direct input, Enter after sending</span></td></tr>
+<tr><td><span class="ja">タッチ操作</span><span class="en" lang="en">Touch controls</span></td><td><span class="ja">カーソルとスクロールの速さ・タップでクリック</span><span class="en" lang="en">Cursor and scroll speed, tap to click</span></td></tr>
+<tr><td><span class="ja">表示とスリープ</span><span class="en" lang="en">Display and sleep</span></td><td><span class="ja">見た目と、画面を暗くするまでの動き</span><span class="en" lang="en">Appearance and screen dimming</span></td></tr>
+<tr><td><span class="ja">接続先と経路</span><span class="en" lang="en">Connections and routes</span></td><td><span class="ja">PC の追加と切り替え・QR で連携</span><span class="en" lang="en">Add and switch PCs, link with QR</span></td></tr>
+<tr><td><span class="ja">画面共有と音声</span><span class="en" lang="en">Screen sharing and audio</span></td><td><span class="ja">画質・カーソル・省電力・音の形式</span><span class="en" lang="en">Quality, cursor, power saving, audio format</span></td></tr>
+<tr><td><span class="ja">PC からの通知</span><span class="en" lang="en">Notifications from the PC</span></td><td><span class="ja">返事待ちなどの通知</span><span class="en" lang="en">Alerts such as chats waiting for you</span></td></tr>
+</tbody></table></div>
+<h3 id="settings-desktop"><span class="ja">PC 版</span><span class="en" lang="en">Desktop app</span> <a class="h-anchor" href="#settings-desktop" aria-label="link">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">項目</span><span class="en" lang="en">Item</span></th><th><span class="ja">できる事</span><span class="en" lang="en">What it covers</span></th></tr></thead>
+<tbody>
+<tr><td><span class="ja">画面共有</span><span class="en" lang="en">Screen sharing</span></td><td><span class="ja">日本語入力をどちらの PC で使うか・Windows キーを送るか・一時停止までの時間</span><span class="en" lang="en">Which PC's input method to use, sending the Windows key, time before pausing</span></td></tr>
+<tr><td><span class="ja">見た目</span><span class="en" lang="en">Appearance</span></td><td><span class="ja">スキンと明るさ</span><span class="en" lang="en">Skin and brightness</span></td></tr>
+<tr><td><span class="ja">表示</span><span class="en" lang="en">Display</span></td><td><span class="ja">会話の幅・表示レベル・字の種類と大きさと太さ・拡大率</span><span class="en" lang="en">Chat width, detail level, font, size, weight, zoom</span></td></tr>
+<tr><td><span class="ja">入力</span><span class="en" lang="en">Input</span></td><td><span class="ja">Enter で送るか、Ctrl+Enter で送るか</span><span class="en" lang="en">Send with Enter or Ctrl+Enter</span></td></tr>
+<tr><td><span class="ja">通知</span><span class="en" lang="en">Notifications</span></td><td><span class="ja">最小化している間に、許可待ちなどを Windows の通知で知らせる</span><span class="en" lang="en">Windows notifications for waiting chats while minimized</span></td></tr>
+<tr><td><span class="ja">起動</span><span class="en" lang="en">Startup</span></td><td><span class="ja">Windows の起動時に立ち上げる</span><span class="en" lang="en">Start with Windows</span></td></tr>
+<tr><td><span class="ja">つないでいる PC</span><span class="en" lang="en">Connected PCs</span></td><td><span class="ja">並べ替え・名前の変更・登録の削除</span><span class="en" lang="en">Reorder, rename, remove</span></td></tr>
+</tbody></table></div>
+<h3 id="settings-config"><span class="ja">サーバー（config.json）</span><span class="en" lang="en">Server (config.json)</span> <a class="h-anchor" href="#settings-config" aria-label="link">#</a></h3>
+<p class="ja"><code>%USERPROFILE%\.waai\config.json</code> に書いて、PC を再起動します。<b>ファイルがある時は、中身を消さずに</b> <code>{ }</code> の中へ行を足します（行と行の間はカンマ）。</p>
+<p class="en" lang="en">Write these in <code>%USERPROFILE%\.waai\config.json</code> and restart the PC. <b>If the file already exists, keep its contents</b> and add your line inside <code>{ }</code>, with a comma between lines.</p>
+<div class="callout warn"><div class="callout-title"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Zm0 3.1L3.05 13h9.9ZM7.25 7h1.5v3.2h-1.5Zm.75 4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/></svg><span class="ja">注意</span><span class="en" lang="en">Caution</span></div><span class="ja">このファイルには、Wi-Fi の登録なども入っています。書き間違えるとつながらなくなる事があるので、先に写しを取ってください。</span><span class="en" lang="en">This file also holds your Wi-Fi registrations and more. A mistake can stop connections, so make a copy first.</span></div>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">書く物</span><span class="en" lang="en">Entry</span></th><th><span class="ja">動き</span><span class="en" lang="en">Effect</span></th></tr></thead>
+<tbody>
+<tr><td><code>"sug_ai": "all"</code></td><td><span class="ja">AI が次に打つ文を提案する（最初は切・使用量の枠を使う）。<code>"own"</code> は、Wa-Ai から始めた Claude・Codex の会話だけ</span><span class="en" lang="en">The AI suggests your next message (off at first; uses your quota). <code>"own"</code> limits it to Claude and Codex chats started from Wa-Ai</span></td></tr>
+<tr><td><code>"conv_antigravity": false</code></td><td><span class="ja">Antigravity の会話を読まない</span><span class="en" lang="en">Don't read Antigravity chats</span></td></tr>
+<tr><td><code>"claude_usage_sdk": false</code><br><code>"codex_usage_rpc": false</code><br><code>"agy_usage": false</code></td><td><span class="ja">使用量を問い合わせない（順に Claude・Codex・Antigravity）</span><span class="en" lang="en">Don't ask for usage (Claude, Codex and Antigravity respectively)</span></td></tr>
+<tr><td><code>"auth_probe": false</code></td><td><span class="ja">ログインの確認の命令を実行しない</span><span class="en" lang="en">Don't run the sign-in check commands</span></td></tr>
+<tr><td><code>"orca_codex"</code>・<code>"orca_term"</code>・<code>"orca_say"</code>: <code>true</code></td><td><span class="ja">Orca で開いた会話を扱う（最初は切・Orca の規約を確かめてから）</span><span class="en" lang="en">Work with chats open in Orca (off at first; check Orca's terms first)</span></td></tr>
+</tbody></table></div>
+<h3 id="settings-look"><span class="ja">見た目を変える</span><span class="en" lang="en">Change the look</span> <a class="h-anchor" href="#settings-look" aria-label="link">#</a></h3>
+<p class="ja">PC 版は、和紙・フラット暖色・レトロ（ウィンドウ風）・クラシック原色 98 の 4 つから、スマホは初めの 3 つから選べます。どれも明るい・暗いがあります。字の種類・大きさ・太さは、見た目ごとに覚えます。</p>
+<p class="en" lang="en">The desktop app has four looks (Washi, Flat warm, Retro (windowed) and Classic primary 98); the phone has the first three. Each comes in light and dark. Font, size and weight are remembered for each look.</p>
+<div class="looks"><figure><img src="img/look-washi.webp" loading="lazy" decoding="async" alt="和紙 / Washi"><figcaption><span class="ja">和紙</span><span class="en" lang="en">Washi</span></figcaption></figure><figure><img src="img/look-flat.webp" loading="lazy" decoding="async" alt="フラット暖色 / Flat warm"><figcaption><span class="ja">フラット暖色</span><span class="en" lang="en">Flat warm</span></figcaption></figure><figure><img src="img/look-retro.webp" loading="lazy" decoding="async" alt="レトロ（ウィンドウ風） / Retro (windowed)"><figcaption><span class="ja">レトロ（ウィンドウ風）</span><span class="en" lang="en">Retro (windowed)</span></figcaption></figure><figure><img src="img/look-classic.webp" loading="lazy" decoding="async" alt="クラシック原色 98 / Classic primary 98"><figcaption><span class="ja">クラシック原色 98</span><span class="en" lang="en">Classic primary 98</span></figcaption></figure></div>
+</section>
+<section class="wiki-sec" id="safety">
+<h2><span class="ja">安全</span><span class="en" lang="en">Safety</span> <a class="h-anchor" href="#safety" aria-label="link">#</a></h2>
+<div class="callout warn"><div class="callout-title"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Zm0 3.1L3.05 13h9.9ZM7.25 7h1.5v3.2h-1.5Zm.75 4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/></svg><span class="ja">注意</span><span class="en" lang="en">Caution</span></div><span class="ja">連携した端末を渡す事は、PC の前の席を渡す事と同じです。共有の PC や、仕事で止められない PC には入れないでください。</span><span class="en" lang="en">Handing over a paired device is like handing over the seat in front of your PC. Don't install Wa-Ai on shared or business-critical PCs.</span></div>
+<h3 id="safety-can"><span class="ja">鍵の種類とできる事</span><span class="en" lang="en">Kinds of keys</span> <a class="h-anchor" href="#safety-can" aria-label="link">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">鍵</span><span class="en" lang="en">Key</span></th><th><span class="ja">ターミナル</span><span class="en" lang="en">Terminal</span></th><th><span class="ja">画面の操作・送信・許可</span><span class="en" lang="en">Screen control, sending, approvals</span></th></tr></thead>
+<tbody>
+<tr><td><span class="ja">スマホ</span><span class="en" lang="en">Phone</span></td><td><span class="ja">最初は使えない</span><span class="en" lang="en">Off by default</span></td><td><span class="ja">できる</span><span class="en" lang="en">Yes</span></td></tr>
+<tr><td><span class="ja">PC 版（自分の端末）</span><span class="en" lang="en">Desktop app (your own device)</span></td><td><span class="ja">できる</span><span class="en" lang="en">Yes</span></td><td><span class="ja">できる</span><span class="en" lang="en">Yes</span></td></tr>
+<tr><td><span class="ja">人に渡す PC 版の鍵（ゲスト）</span><span class="en" lang="en">Desktop app key for someone else (guest)</span></td><td><span class="ja">できない</span><span class="en" lang="en">No</span></td><td><span class="ja"><b>できる</b></span><span class="en" lang="en"><b>Yes</b></span></td></tr>
+</tbody></table></div>
+<p class="ja">「見るだけ」の鍵はありません。ゲストの鍵は最初は作れないようにしてあります。</p>
+<p class="en" lang="en">There is no view-only key. Guest keys can't be created by default.</p>
+<h3 id="safety-lost"><span class="ja">端末をなくした時</span><span class="en" lang="en">Lost or stolen device</span> <a class="h-anchor" href="#safety-lost" aria-label="link">#</a></h3>
+<p class="ja">つないでいた <b>PC すべて</b>で、スタートメニューの「連携した端末」を開き、その端末の「取り消す」を押します。その鍵はすぐに使えなくなります。知らない名前があれば、それも取り消します。</p>
+<p class="en" lang="en">On <b>every PC</b> it was linked to, open “Linked devices” in the Start menu and press “Remove”. That key stops working immediately. Remove any names you don't recognise too.</p>
+<ul>
+<li><span class="ja"><b>Bluetooth のマウス・キーボードとして使っていた端末</b>は、取り消すだけでは切れません。Windows の「設定」→「Bluetooth とデバイス」からも、そのスマホを削除します。</span><span class="en" lang="en">If the phone was used as a <b>Bluetooth mouse and keyboard</b>, removing the key does not undo the Bluetooth pairing. Also remove the phone in Windows Settings → “Bluetooth & devices”.</span></li>
+<li><span class="ja">Tailscale を使っている時は、Tailscale の管理画面でもその端末を削除します。</span><span class="en" lang="en">If you use Tailscale, remove the device in the Tailscale admin console too.</span></li>
+<li><span class="ja">どれか分からない時は、サーバーをアンインストールして「鍵と記録も消す」を選びます。すべての端末の連携が切れます。</span><span class="en" lang="en">If you can't tell which one it is, uninstall the server and choose to delete keys and logs. Every device is unlinked.</span></li>
+</ul>
+<p class="ja">PowerShell でも取り消せます。まず一覧を出します。</p>
+<p class="en" lang="en">You can also do it in PowerShell. List the devices first.</p>
+<div class="code-box"><div class="code-head"><span>PowerShell</span><button type="button" class="copy-btn"><span class="ja">コピー</span><span class="en" lang="en">Copy</span></button></div><pre><code>&amp; "C:\Program Files\pc-remote\pc-remote-cmd.exe" list</code></pre></div>
+<p class="ja"><code>名前</code> を一覧の行の頭の名前に書き替えて、要る方だけを実行します。上がスマホ、下が PC 版です。</p>
+<p class="en" lang="en">Replace <code>NAME</code> with the name at the start of its line in the list, and run only the one you need. The first is for a phone, the second for the desktop app.</p>
+<div class="ja"><div class="code-box"><div class="code-head"><span>PowerShell</span><button type="button" class="copy-btn"><span class="ja">コピー</span><span class="en" lang="en">Copy</span></button></div><pre><code>&amp; "C:\Program Files\pc-remote\pc-remote-cmd.exe" revoke 名前</code></pre></div></div>
+<div class="ja"><div class="code-box"><div class="code-head"><span>PowerShell</span><button type="button" class="copy-btn"><span class="ja">コピー</span><span class="en" lang="en">Copy</span></button></div><pre><code>&amp; "C:\Program Files\pc-remote\pc-remote-cmd.exe" pcclient-del 名前</code></pre></div></div>
+<div class="en" lang="en"><div class="code-box"><div class="code-head"><span>PowerShell</span><button type="button" class="copy-btn"><span class="ja">コピー</span><span class="en" lang="en">Copy</span></button></div><pre><code>&amp; "C:\Program Files\pc-remote\pc-remote-cmd.exe" revoke NAME</code></pre></div></div>
+<div class="en" lang="en"><div class="code-box"><div class="code-head"><span>PowerShell</span><button type="button" class="copy-btn"><span class="ja">コピー</span><span class="en" lang="en">Copy</span></button></div><pre><code>&amp; "C:\Program Files\pc-remote\pc-remote-cmd.exe" pcclient-del NAME</code></pre></div></div>
+<div class="callout warn"><div class="callout-title"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1 15.5 14.5H.5Zm0 3.1L3.05 13h9.9ZM7.25 7h1.5v3.2h-1.5Zm.75 4a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8Z"/></svg><span class="ja">注意</span><span class="en" lang="en">Caution</span></div><span class="ja">スマホや PC 版の側で接続先を消しても、PC の鍵は取り消されません。端末に残った会話の写しも消えません。</span><span class="en" lang="en">Deleting the connection on the phone or in the desktop app doesn't revoke the key on the PC, and chats already on the device are not erased.</span></div>
+<h3 id="safety-admin"><span class="ja">管理者のウィンドウ</span><span class="en" lang="en">Administrator windows</span> <a class="h-anchor" href="#safety-admin" aria-label="link">#</a></h3>
+<p class="ja">サーバーは普段の権限で動き、タスク マネージャーなど管理者として動くアプリは操作できません。操作したい時だけ、サーバーのインストーラーをもう一度実行して「管理者のウィンドウも操作する」を選びます。選ぶと、端末を奪われた時の被害が PC 全体に及びます。</p>
+<p class="en" lang="en">The server runs with ordinary rights and can't control apps running as administrator, such as Task Manager. Only if you need that, run the server installer again and choose “Also control administrator windows”. With it on, a stolen device can affect the whole PC.</p>
+<h3 id="safety-how"><span class="ja">守りの作り</span><span class="en" lang="en">Protections</span> <a class="h-anchor" href="#safety-how" aria-label="link">#</a></h3>
+<ul>
+<li><span class="ja">通信は TLS 1.3 で暗号化し、サーバーの証明書を固定します。</span><span class="en" lang="en">Traffic is encrypted with TLS 1.3 and the server's certificate is pinned.</span></li>
+<li><span class="ja">1 行ごとに、端末の鍵で署名します。</span><span class="en" lang="en">Every line is signed with the device's key.</span></li>
+<li><span class="ja">Wi-Fi では、登録したネットワークからの接続だけを受けます。</span><span class="en" lang="en">Over Wi-Fi, only networks you registered are accepted.</span></li>
+<li><span class="ja">新しい端末が連携された時と、連携した端末が初めてのネットワークからつながった時は、PC に通知が出ます（USB の接続などを除く）。</span><span class="en" lang="en">The PC shows a notice when a new device is linked, or when a linked device connects from a new network (not for USB and the like).</span></li>
+</ul>
+<p class="ja">これらは、同じ Windows の利用者で動くマルウェア、盗まれた端末、AI の間違った操作は防げません。</p>
+<p class="en" lang="en">These don't protect against malware running under your Windows account, a stolen device, or mistakes made by the AI.</p>
+<h3 id="safety-privacy"><span class="ja">プライバシー</span><span class="en" lang="en">Privacy</span> <a class="h-anchor" href="#safety-privacy" aria-label="link">#</a></h3>
+<p class="ja">作者へは何も送りません。ただし、AI ツールは各社のサーバーと通信します。詳しくは <a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/SECURITY.md">SECURITY.md</a> と <a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/PRIVACY.md">PRIVACY.md</a> にあります。</p>
+<p class="en" lang="en">Nothing is sent to the author. The AI tools do talk to their vendors' servers. See <a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/SECURITY.md">SECURITY.md</a> and <a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/PRIVACY.md">PRIVACY.md</a> for details.</p>
+</section>
+<section class="wiki-sec" id="trouble">
+<h2><span class="ja">困った時</span><span class="en" lang="en">Troubleshooting</span> <a class="h-anchor" href="#trouble" aria-label="link">#</a></h2>
+<details class="faq"><summary><span class="ja">Wi-Fi でつながらない</span><span class="en" lang="en">It doesn't connect over Wi-Fi</span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.2 3.2 11 8l-4.8 4.8-1.1-1.1L8.8 8 5.1 4.3Z"/></svg></summary><div class="faq-body"><ul>
+<li><span class="ja">PC とスマホが同じ Wi-Fi にいるか確かめます。</span><span class="en" lang="en">Check that the PC and the phone are on the same Wi-Fi.</span></li>
+<li><span class="ja">Windows のネットワークの種類を「プライベート」にします。</span><span class="en" lang="en">Set the Windows network type to “Private”.</span></li>
+<li><span class="ja">そのネットワークにつないだまま、スタートメニューの「このネットワークを使う（Wi-Fi）」を開きます（8 個まで）。</span><span class="en" lang="en">While connected to that network, open “Use this network (Wi-Fi)” in the Start menu (up to 8 networks).</span></li>
+</ul></div></details>
+<details class="faq"><summary><span class="ja">外からつながらない</span><span class="en" lang="en">It doesn't connect from outside</span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.2 3.2 11 8l-4.8 4.8-1.1-1.1L8.8 8 5.1 4.3Z"/></svg></summary><div class="faq-body"><ul>
+<li><span class="ja">PC とスマホの Tailscale が、同じアカウントでつながっているか確かめます。</span><span class="en" lang="en">Check that Tailscale is connected with the same account on both the PC and the phone.</span></li>
+<li><span class="ja">サーバーのインストーラーをもう一度実行してから、QR コードで連携し直します。</span><span class="en" lang="en">Run the server installer again, then link again with the QR code.</span></li>
+</ul></div></details>
+<details class="faq"><summary><span class="ja">AI の会話が出ない</span><span class="en" lang="en">AI chats don't appear</span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.2 3.2 11 8l-4.8 4.8-1.1-1.1L8.8 8 5.1 4.3Z"/></svg></summary><div class="faq-body"><p class="ja">その AI ツールが PC に入っていて、ログインできているか確かめます。一度、ツールを直接起動してみてください。</p>
+<p class="en" lang="en">Check that the AI tool is installed and signed in on the PC. Try starting the tool directly once.</p></div></details>
+<details class="faq"><summary><span class="ja">許可のボタンが出ない</span><span class="en" lang="en">Permission buttons don't appear</span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.2 3.2 11 8l-4.8 4.8-1.1-1.1L8.8 8 5.1 4.3Z"/></svg></summary><div class="faq-body"><p class="ja">ターミナルなどで始めた Claude の会話は、<a href="#chat-hook">1 回だけの設定</a>が要ります。設定の後に、新しく始めた会話から出ます。</p>
+<p class="en" lang="en">Claude chats started in a terminal need a <a href="#chat-hook">one-time setup</a>. Buttons appear in chats you start after that.</p></div></details>
+<details class="faq"><summary><span class="ja">Antigravity のアプリに送れない</span><span class="en" lang="en">Sending to the Antigravity app fails</span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.2 3.2 11 8l-4.8 4.8-1.1-1.1L8.8 8 5.1 4.3Z"/></svg></summary><div class="faq-body"><p class="ja">サーバーを 1.0.16 以降にします。前の版は、アプリの画面が英語でない時に送れませんでした。PC で Antigravity を開いておく事も必要です。</p>
+<p class="en" lang="en">Update the server to 1.0.16 or later. Earlier versions couldn't send when the app's screen wasn't in English. Antigravity must also be open on the PC.</p></div></details>
+<details class="faq"><summary><span class="ja">「サーバーが入っていません」と出る</span><span class="en" lang="en">It says the server isn't installed</span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.2 3.2 11 8l-4.8 4.8-1.1-1.1L8.8 8 5.1 4.3Z"/></svg></summary><div class="faq-body"><p class="ja">先に、サーバーのインストーラーを実行します。</p>
+<p class="en" lang="en">Run the server installer first.</p></div></details>
+<details class="faq"><summary><span class="ja">特定のアプリだけ操作できない</span><span class="en" lang="en">Only some apps don't respond</span><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.2 3.2 11 8l-4.8 4.8-1.1-1.1L8.8 8 5.1 4.3Z"/></svg></summary><div class="faq-body"><p class="ja">管理者として動くアプリです。<a href="#safety-admin">管理者のウィンドウ</a>を見てください。</p>
+<p class="en" lang="en">They run as administrator. See <a href="#safety-admin">Administrator windows</a>.</p></div></details>
+<h3 id="trouble-log"><span class="ja">記録を見る</span><span class="en" lang="en">Logs</span> <a class="h-anchor" href="#trouble-log" aria-label="link">#</a></h3>
+<p class="ja"><code>%USERPROFILE%\.waai\pc-remote.log</code> と <code>install.log</code> にあります。人に見せる前に、名前やフォルダの場所を消してください。</p>
+<p class="en" lang="en">See <code>%USERPROFILE%\.waai\pc-remote.log</code> and <code>install.log</code>. Remove names and folder paths before showing them to anyone.</p>
+<h3 id="trouble-report"><span class="ja">知らせる</span><span class="en" lang="en">Report a problem</span> <a class="h-anchor" href="#trouble-report" aria-label="link">#</a></h3>
+<p class="ja">不具合と要望は <a href="https://github.com/koba-ai-apps/wa-ai/issues">Issues</a> へ。守りの穴は公開の場に書かず、<a href="https://github.com/koba-ai-apps/wa-ai/security/advisories/new">非公開の報告</a>を使ってください。</p>
+<p class="en" lang="en">Bugs and requests go to <a href="https://github.com/koba-ai-apps/wa-ai/issues">Issues</a>. Report vulnerabilities <a href="https://github.com/koba-ai-apps/wa-ai/security/advisories/new">privately</a>, not in public.</p>
+</section>
+<section class="wiki-sec" id="upkeep">
+<h2><span class="ja">更新と消し方</span><span class="en" lang="en">Updating and removing</span> <a class="h-anchor" href="#upkeep" aria-label="link">#</a></h2>
+<h3 id="upkeep-update"><span class="ja">更新する</span><span class="en" lang="en">Update</span> <a class="h-anchor" href="#upkeep-update" aria-label="link">#</a></h3>
+<p class="ja">サーバーと PC 版は、新しいインストーラーを <a href="https://github.com/koba-ai-apps/wa-ai/releases">Releases</a> から取って、上書きで実行します。自動では更新しません。今の版は、スタートメニューの「更新を確認」で見られます。スマホは、新しい版の知らせが出たら押して更新するか、新しい apk を開いて上書きします。</p>
+<p class="en" lang="en">For the server and desktop app, download the new installers from <a href="https://github.com/koba-ai-apps/wa-ai/releases">Releases</a> and run them over the old ones. They don't update themselves. “Check for updates” in the Start menu shows your version. On the phone, tap the new-version notice, or open the new apk to install over the old one.</p>
+<h3 id="upkeep-remove"><span class="ja">消す</span><span class="en" lang="en">Remove</span> <a class="h-anchor" href="#upkeep-remove" aria-label="link">#</a></h3>
+<div class="table-wrap"><table>
+<thead><tr><th><span class="ja">消す物</span><span class="en" lang="en">Item</span></th><th><span class="ja">手順</span><span class="en" lang="en">How</span></th></tr></thead>
+<tbody>
+<tr><td><span class="ja">サーバー</span><span class="en" lang="en">Server</span></td><td><span class="ja">Windows の「設定」→「アプリ」で「Wa-Ai サーバー」をアンインストール。鍵と記録も消すかを聞かれます</span><span class="en" lang="en">Uninstall “Wa-Ai Server” from Windows Settings → Apps. It asks whether to delete keys and logs too</span></td></tr>
+<tr><td><span class="ja">PC 版</span><span class="en" lang="en">Desktop app</span></td><td><span class="ja">同じ画面で「Wa-Ai」をアンインストール</span><span class="en" lang="en">Uninstall “Wa-Ai” from the same place</span></td></tr>
+<tr><td><span class="ja">スマホ</span><span class="en" lang="en">Phone</span></td><td><span class="ja">アプリをアンインストール</span><span class="en" lang="en">Uninstall the app</span></td></tr>
+</tbody></table></div>
+<p class="ja"><code>%USERPROFILE%\.waai</code> の PC 版のファイル、スマホの「ダウンロード」の <code>Wa-Ai</code> フォルダ、スマホから送ったファイル（PC の <code>%USERPROFILE%\.waai-inbox</code>）、各 AI ツールの会話の記録は残ります。要らなければ手で消してください。</p>
+<p class="en" lang="en">The desktop app's files in <code>%USERPROFILE%\.waai</code>, the <code>Wa-Ai</code> folder in the phone's Downloads, files sent from the phone (<code>%USERPROFILE%\.waai-inbox</code> on the PC) and each AI tool's chat records remain. Delete them yourself if you don't need them.</p>
+<h3 id="upkeep-beta"><span class="ja">ベータ版について</span><span class="en" lang="en">About the beta</span> <a class="h-anchor" href="#upkeep-beta" aria-label="link">#</a></h3>
+<p class="ja">予告なく動きや設定の形が変わります。非公式のソフトで、各社との提携はありません。AI ツールの利用規約を守るのは、使う人の責任です。自分の責任で使ってください。</p>
+<p class="en" lang="en">Behaviour and settings may change without notice. This is unofficial software, not affiliated with any vendor. Following each AI tool's terms is up to you. Use it at your own risk.</p>
+</section>
+<div class="doc-pager"><a class="pager-link" href="guide.html"><span class="pager-label"><span class="ja">初めての方</span><span class="en" lang="en">New here?</span></span><span class="pager-title"><span class="ja">使い方</span><span class="en" lang="en">How to use</span></span></a><a class="pager-link next" href="https://github.com/koba-ai-apps/wa-ai/releases"><span class="pager-label">GitHub</span><span class="pager-title"><span class="ja">ダウンロード</span><span class="en" lang="en">Download</span></span></a></div>
+<footer class="doc-foot"><span><span class="ja">Wa-Ai は非公式のソフトです。各社の名前は、それぞれの会社の商標です。</span><span class="en" lang="en">Wa-Ai is unofficial software. Company names are trademarks of their owners.</span></span></footer>
+</main>
+<aside class="toc" aria-label="このページの見出し / On this page"><div class="toc-title"><span class="ja">このページ</span><span class="en" lang="en">On this page</span></div><ul id="toc-list"></ul></aside>
+</div>
+<script>
+(() => {
+  const root = document.documentElement;
+  const $ = id => document.getElementById(id);
+  const sysMQ = matchMedia('(prefers-color-scheme: dark)');
+
+  // ---- WebGL 和紙 / 墨和紙背景（Wa-Ai 方式・スクロール連動）
+  const pc = $('paper');
+  const gl = pc.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  const fs = `precision highp float; uniform vec2 R; uniform float Y, D, DARK;
+  float h1(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+  float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+  mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+  float crease(vec2 q, vec2 k, float s){ float v=n2(q*k+s), r=1.-abs(v*2.-1.); return mix(v*.75,r*r*r,.45)*smoothstep(.34,.76,n2(q*k*vec2(.62,.37)+s*1.7+5.)); }
+  float height(vec2 p){
+    vec2 w = vec2(n2(p*2.7+2.),n2(p*2.7+8.))-.5, v = vec2(n2(p*17.+4.),n2(p*17.+1.))-.5, m = p+w*.09+v*.03;
+    vec2 q = vec2(dot(m,vec2(.66,-.75)),dot(m,vec2(.75,.66)));
+    float h = .0046*crease(q,vec2(5.2,14.),1.) + .0036*crease(q,vec2(11.,27.),7.) + .0024*crease(q,vec2(29.,50.),3.);
+    vec2 s = p+v*.012;
+    return h + .0030*n2(rot(.5)*s*vec2(58.,72.)) + .0020*n2(rot(1.3)*s*vec2(121.,104.)) + .0011*n2(rot(2.2)*s*vec2(215.,238.));
+  }
+  float chiri(vec2 p){ vec2 g=p*7., i=floor(g); float r=h1(i+31.); if (r<.80) return 0.; vec2 c=fract(g)-.2-.6*vec2(h1(i+5.),h1(i+9.));
+    c=rot(6.28*h1(i+2.))*c; c.y+=.9*c.x*c.x; return smoothstep(.013,.004,abs(c.y))*smoothstep(.03+.09*h1(i+7.),.0,abs(c.x)); }
+  void main(){
+    vec2 px = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y)/D + vec2(0.,Y); vec2 p = vec2(px.x,-px.y)/820.; float e=.0012;
+    float h0=height(p); vec2 g=vec2(height(p+vec2(e,0.))-h0,height(p+vec2(0.,e))-h0)/e;
+    float s=-dot(g,normalize(vec2(.5,.86))), l=s/(1.+abs(s)*1.1);
+    float fl=chiri(p);
+    vec3 cl=vec3(.948,.938,.915)*(1.+(l>0.?l*.075:l*.20)); cl=mix(cl,vec3(.62,.50,.33),fl*.55);
+    vec3 cd=vec3(.110,.118,.132)*(1.+(l>0.?l*.16:l*.28)); cd=mix(cd,vec3(.24,.25,.28),fl*.42);
+    gl_FragColor=vec4(mix(cl,cd,DARK),1.); }`;
+  let prog, uR, uY, uD, uDark;
+  const pd = Math.min(devicePixelRatio || 1, 1.25);
+  if (gl) {
+    const sh = (k, s) => { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      uR = gl.getUniformLocation(prog, 'R');
+      uY = gl.getUniformLocation(prog, 'Y');
+      uD = gl.getUniformLocation(prog, 'D');
+      uDark = gl.getUniformLocation(prog, 'DARK');
+    } else { prog = null; }
+  }
+  const paintPaper = () => {
+    if (!prog) { pc.hidden = true; return; }
+    gl.uniform2f(uR, pc.width, pc.height);
+    gl.uniform1f(uY, scrollY);
+    gl.uniform1f(uD, pd);
+    gl.uniform1f(uDark, root.dataset.theme === 'dark' ? 1.0 : 0.0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  let queued = false;
+  const reqPaper = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; paintPaper(); }); } };
+  const resizePaper = () => {
+    pc.width = innerWidth * pd;
+    pc.height = innerHeight * pd;
+    if (gl) gl.viewport(0, 0, pc.width, pc.height);
+    paintPaper();
+  };
+  addEventListener('resize', resizePaper);
+  addEventListener('scroll', reqPaper, { passive: true });
+  resizePaper();
+
+  // ---- テーマ切替（自動 / 明 / 暗）
+  const themeBtns = [...document.querySelectorAll('[data-theme-choice]')];
+  const applyTheme = mode => {
+    root.dataset.themeMode = mode;
+    root.dataset.theme = mode === 'auto' ? (sysMQ.matches ? 'dark' : 'light') : mode;
+    try {
+      if (mode === 'auto') sessionStorage.removeItem('waai-wiki-theme');
+      else sessionStorage.setItem('waai-wiki-theme', mode);
+    } catch {}
+    themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === mode)));
+    paintPaper();
+  };
+  themeBtns.forEach(b => b.onclick = () => applyTheme(b.dataset.themeChoice));
+  sysMQ.addEventListener('change', () => {
+    if (root.dataset.themeMode === 'auto') applyTheme('auto');
+  });
+  themeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === root.dataset.themeMode)));
+
+  // ---- 見出しテキスト抽出（アンカー # を除く）
+  const headingText = el => {
+    const clone = el.cloneNode(true);
+    clone.querySelectorAll('.h-anchor').forEach(a => a.remove());
+    return clone.innerHTML.trim();
+  };
+
+  // ---- 右目次を自動生成
+  const tocList = $('toc-list');
+  const headings = [...document.querySelectorAll('main.doc section h2, main.doc section h3')];
+  headings.forEach(h => {
+    const id = h.id || h.closest('section').id;
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = '#' + id;
+    a.innerHTML = headingText(h);   // 見出しの日本語と英語の両方（自分のページの中の字だけ）
+    if (h.tagName === 'H3') a.className = 'toc-sub';
+    li.appendChild(a);
+    tocList.appendChild(li);
+  });
+
+  // ---- スクロール追従ハイライト（左サイドバー＋右目次）
+  const secs = [...document.querySelectorAll('section.wiki-sec')];
+  const sideLinks = [...document.querySelectorAll('aside.sidebar .nav-list a')];
+  const tocLinks = [...tocList.querySelectorAll('a')];
+  const markActive = () => {
+    let curH = headings[0];
+    for (const h of headings) {
+      const sec = h.closest('section');
+      if (sec && sec.classList.contains('is-hidden')) continue;
+      if (h.getBoundingClientRect().top <= 120) curH = h;
+    }
+    const curId = curH ? (curH.id || curH.closest('section').id) : '';
+    const curSec = curH ? curH.closest('section') : null;
+    tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + curId));
+    sideLinks.forEach(a => {
+      const href = a.getAttribute('href');
+      const isMatch = href === '#' + curId || (curSec && !curH.id && href === '#' + curSec.id);
+      a.classList.toggle('active', Boolean(isMatch));
+    });
+  };
+  addEventListener('scroll', markActive, { passive: true });
+  markActive();
+
+  // ---- モバイルドロワー
+  const menuBtn = $('menu-btn'), backdrop = $('backdrop');
+  const setDrawer = open => {
+    document.body.classList.toggle('drawer-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+  };
+  menuBtn.onclick = () => setDrawer(!document.body.classList.contains('drawer-open'));
+  backdrop.onclick = () => setDrawer(false);
+  sideLinks.forEach(a => a.addEventListener('click', () => setDrawer(false)));
+
+  // ---- 検索絞り込み（クライアント側のみ）＋ショートカット（/ または Ctrl+K）
+  const search = $('search'), meta = $('search-meta'), empty = $('empty-state');
+  const navGroups = [...document.querySelectorAll('.nav-group')];
+  const focusSearch = () => {
+    if (innerWidth <= 900) setDrawer(true);
+    setTimeout(() => { search.focus(); search.select(); }, 20);
+  };
+  $('search-trigger').onclick = focusSearch;
+  addEventListener('keydown', e => {
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    const editing = tag === 'input' || tag === 'textarea' || (document.activeElement && document.activeElement.isContentEditable);
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      focusSearch();
+    } else if (e.key === '/' && !editing) {
+      e.preventDefault();
+      focusSearch();
+    } else if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) {
+      setDrawer(false);
+    }
+  });
+
+  // 探すのは、今の言葉の字だけ
+  const shownText = s => {
+    const c = s.cloneNode(true);
+    c.querySelectorAll(root.lang === 'en' ? '.ja' : '.en').forEach(x => x.remove());
+    return c.textContent.toLowerCase();
+  };
+  const say = (ja, en) => root.lang === 'en' ? en : ja;
+  const runSearch = () => {
+    const q = search.value.trim().toLowerCase();
+    let hit = 0;
+    const hitIds = new Set();
+    secs.forEach(s => {
+      const ok = !q || shownText(s).includes(q);
+      s.classList.toggle('is-hidden', !ok);
+      if (ok) { hit++; hitIds.add(s.id); }
+    });
+    navGroups.forEach(g => {
+      g.hidden = Boolean(q && !hitIds.has(g.dataset.secGroup));
+    });
+    meta.textContent = q ? say(`${hit} 件の章が一致`, `${hit} matching chapters`) : say(`全 ${secs.length} 章を表示中`, `All ${secs.length} chapters`);
+    empty.classList.toggle('show', hit === 0);
+    markActive();
+  };
+  search.addEventListener('input', runSearch);
+
+  // ---- 言葉の切り替え
+  const langBtns = [...document.querySelectorAll('[data-l]')];
+  const markLang = () => {
+    langBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === root.lang)));
+    document.title = say('Wiki｜Wa-Ai（和・エーアイ）', 'Wiki | Wa-Ai');
+    search.placeholder = say('検索（例: 許可）', 'Search (e.g. permission)');
+    runSearch();
+  };
+  langBtns.forEach(b => b.onclick = () => {
+    root.lang = b.dataset.l;
+    try { localStorage.setItem('waai-lang', root.lang); } catch {}
+    markLang();
+  });
+  markLang();
+
+  // ---- コピーボタン
+  document.querySelectorAll('.code-box').forEach(box => {
+    const btn = box.querySelector('.copy-btn'), pre = box.querySelector('pre');
+    btn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(pre.textContent.trim());
+        btn.textContent = say('コピー済み', 'Copied');
+      } catch {
+        const r = document.createRange();
+        r.selectNodeContents(pre);
+        getSelection().removeAllRanges();
+        getSelection().addRange(r);
+        btn.textContent = say('選択しました', 'Selected');
+      }
+      setTimeout(() => { btn.textContent = say('コピー', 'Copy'); }, 1600);
+    };
+  });
+})();
+</script>
+</body>
+</html>
