@@ -1,0 +1,49 @@
+[package]
+name = "app"
+version = "0.9.48"
+edition = "2024"
+description = "手元アプリ PC 版の画面（egui）。画面は model.rs の形だけを見て描く"
+
+# exe の名前は tact（`tact.exe --import` で登録の塊を取り込む）
+[[bin]]
+name = "tact"
+path = "src/main.rs"
+
+# 試しの道具（spike-rawkeys）だけが入れる: フックに見えた日本語入力のキーだけを控える（配る exe には入れない）
+[features]
+ime-trace = []
+
+# 画面は eframe 0.38（glow＝OpenGL）。日本語の字は Windows の物を起動時に読む（exe に入れない）。
+[dependencies]
+# 添付（入力欄の貼り付け・ドロップ・ファイル選び）: クリップボードのファイル（エクスプローラーでコピーした物＝CF_HDROP）を読む
+arboard = { version = "3.7", default-features = false }
+# `links` は Markdown 内のリンクの「開く」を本当に効かせる eframe の公式の機能（OS の標準の browser を開く webbrowser クレートが新しく入る）。
+# `clipboard` が無いと egui-winit が OS のクリップボードを読み書きしない（Ctrl+V・Ctrl+C・右クリックの貼り付けが実物では空になる・利用者）。
+eframe = { version = "0.38.0", default-features = false, features = ["clipboard", "default_fonts", "glow", "links"] }
+# 色付きの絵文字（COLR）を描く機能。eframe 0.38 の中の epaint にある機能で、新しい部品は入らない（png・vello_cpu は元から lock にある）。
+epaint = { version = "0.38.0", default-features = false, features = ["color_fonts"] }
+# 設定の保存（settings.json）。core が使っているのと同じ物
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# スキンのデータ（役割の名前→値）を読む（同梱と、足したスキンの *.toml）
+toml = "1"
+# 添付: 貼った画像を PNG にする・選んだ画像の小さな画像（サムネイル）を作る
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
+# サーバーと話す所（パッケージ名は core・ライブラリの名前は pc_core）
+pc_core = { package = "core", path = "../core" }
+# 添付: 📎 のファイル選び（Windows の標準の「開く」のウィンドウ）
+rfd = { version = "0.18", default-features = false }
+# ウィンドウの外の物（監視のトースト・同時に1つだけ起動・トーストの名前の登録・--import の出力）。画面（ui/）は使わない
+tauri-winrt-notification = "0.8"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_Registry", "Win32_System_Console", "Win32_UI_Input", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_Globalization", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Foundation", "Security_Credentials_UI", "Win32_System_WinRT", "Win32_System_RemoteDesktop", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_NetworkManagement_IpHelper", "Win32_NetworkManagement_Ndis", "Win32_Networking_WinSock", "Win32_System_LibraryLoader", "Win32_System_SystemInformation", "Win32_Media_MediaFoundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D10", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+# PC のターミナルを開く前の本人の確かめ（Windows Hello・UserConsentVerifier）の答え待ち（IAsyncOperation）。windows が中で使っている物と同じ（lock に元からある）
+windows-future = "0.3"
+
+# ウィンドウの取っ手（HWND）を eframe の Frame から取る（OS の帯の色を DWM で合わせる・dwm.rs）。lock に元からある物（eframe が使っている）
+raw-window-handle = "0.6"
+
+# 画面の操作・写真の試験（snapshot の写真は wgpu で描く＝試験だけ）
+[dev-dependencies]
+egui_kittest = { version = "0.38.0", features = ["snapshot", "wgpu"] }
+# 試験の描画の土台の設定（GPU の検査の層を切る）に要る型。egui_kittest が使っている物と同じ
+egui-wgpu = { version = "0.38.0", default-features = false }

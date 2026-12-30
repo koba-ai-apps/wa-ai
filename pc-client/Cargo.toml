@@ -1,0 +1,14 @@
+# アプリ PC 版（Rust）のまとめ（workspace）。
+# core＝取り決め・会話の状態（画面なし・Claude が書く）／app＝画面（egui・画面は Antigravity が書く・model.rs の形は Claude が決める）。
+# spike-* は段P0 の試作（このまとめに入れない）。
+[workspace]
+resolver = "3"
+members = ["core", "app"]
+exclude = ["spike-egui", "spike-tls", "spike-tray"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

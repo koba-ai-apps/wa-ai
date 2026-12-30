@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  pc-remote: scheduled task. Register with: python pc-remote/make_task.py <pythonw.exe> [user], or the installer (pc-remote-cmd.exe setup) - see pc-remote/README.md
+  (make_task.py fills these, writes UTF-16 and calls schtasks; schtasks refuses this UTF-8 file as is)
+  Replaced by make_task.py:
+    __USER__        e.g. PC1\user
+    __PYTHONW__     full real path of pythonw.exe (not py.exe / not the WindowsApps shim), or the installed pc-remote.exe
+    __DIR__         working folder (the folder that holds pc_remote.py, or the installed folder)
+    __ARGS__        arguments: the quoted pc_remote.py path + serve (python), or just serve (installed pc-remote.exe)
+    __TASK__        the task name (pcr_defaults.TASK_NAME: pc-remote for the own build)
+  - At logon + every 5 minutes; IgnoreNew = never two at once. If it died, the next tick starts it again.
+  - Run level "highest" ("run it as admin"): so it can type into admin windows (UIPI).
+    Register from an admin window. Risk accepted: a stolen phone key can drive admin windows (also over Tailscale).
+    The UAC prompt itself (secure desktop) is still out of reach; the Bluetooth path reaches it.
+  - No time limit (PT0S). Listens on 127.0.0.1 (USB) and, while the network checks pass, on the PC's own Wi-Fi
+    address and its Tailscale address; the firewall rules for those two are added by setup_pc.py.
+  - Priority 5 = normal ( 7 = below normal made the receiver, screencap.exe and chooser.exe wait when the PC was busy).
+    Changing this file needs make_task.py again (admin window).
+  Keep this file ASCII only.
+-->
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>pc-remote (hand remote from the phone over adb reverse, 127.0.0.1:18777)</Description>
+    <URI>\__TASK__</URI>
+  </RegistrationInfo>
+  <Triggers>
+    <LogonTrigger>
+      <Enabled>true</Enabled>
+      <UserId>__USER__</UserId>
+      <Delay>PT20S</Delay>
+      <Repetition>
+        <Interval>PT5M</Interval>
+        <StopAtDurationEnd>false</StopAtDurationEnd>
+      </Repetition>
+    </LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>__USER__</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>HighestAvailable</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>5</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>__PYTHONW__</Command>
+      <Arguments>__ARGS__</Arguments>
+      <WorkingDirectory>__DIR__</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>

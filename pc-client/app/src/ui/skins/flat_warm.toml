@@ -1,0 +1,14 @@
+# フラット暖色（静かなフラット・丸角・タイトルバー無し）。色は既定と同じ・形だけ変える。書いていない役割は base から受け継ぐ。
+key = "flat_warm"
+label = "フラット暖色"
+base = "classic_warm"
+
+[dark]
+bevel = false
+title_bar = false
+rounding = 8
+
+[light]
+bevel = false
+title_bar = false
+rounding = 8

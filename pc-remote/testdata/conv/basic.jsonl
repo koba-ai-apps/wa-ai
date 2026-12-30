@@ -1,0 +1,18 @@
+{"type":"permission-mode","permissionMode":"auto","sessionId":"aaaaaaaa-0000-4000-8000-000000000001"}
+{"parentUuid":null,"isSidechain":false,"type":"user","message":{"role":"user","content":"こんにちは。表を作って"},"uuid":"u1","timestamp":"2026-11-13T12:00:00.000Z"}
+{"parentUuid":"u1","isSidechain":false,"type":"assistant","message":{"id":"m1","role":"assistant","content":[{"type":"thinking","thinking":"考えの中身ひみつ","signature":"x"}],"stop_reason":"tool_use"},"uuid":"a1","timestamp":"2026-11-13T12:00:01.000Z"}
+{"parentUuid":"a1","isSidechain":false,"type":"assistant","message":{"id":"m1","role":"assistant","content":[{"type":"text","text":"表を作ります。"}],"stop_reason":"tool_use"},"uuid":"a2","timestamp":"2026-11-13T12:00:02.000Z"}
+{"parentUuid":"a2","isSidechain":false,"type":"assistant","message":{"id":"m1","role":"assistant","content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"cat secret.txt","description":"控えのファイルを読む"}}],"stop_reason":"tool_use"},"uuid":"a3","timestamp":"2026-11-13T12:00:03.000Z"}
+{"parentUuid":"a3","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","content":"PASSWORD=hunter2"}]},"uuid":"u2","timestamp":"2026-11-13T12:00:04.000Z"}
+{"parentUuid":"u2","isSidechain":false,"type":"assistant","message":{"id":"m2","role":"assistant","content":[{"type":"tool_use","id":"t2","name":"Read","input":{"file_path":"C:/Users/x/proj/table.md"}}],"stop_reason":"tool_use"},"uuid":"a4","timestamp":"2026-11-13T12:00:05.000Z"}
+{"parentUuid":"a4","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","content":[{"type":"text","text":"ファイルの中身 TOKEN=abc"}]}]},"uuid":"u3","timestamp":"2026-11-13T12:00:06.000Z"}
+{"parentUuid":"u3","isSidechain":false,"isMeta":true,"type":"user","message":{"role":"user","content":"meta の文"},"uuid":"u4","timestamp":"2026-11-13T12:00:07.000Z"}
+{"parentUuid":"u4","isSidechain":true,"type":"assistant","message":{"id":"m3","role":"assistant","content":[{"type":"text","text":"子の文"}],"stop_reason":"end_turn"},"uuid":"a5","timestamp":"2026-11-13T12:00:08.000Z"}
+{"parentUuid":"u4","isSidechain":false,"type":"user","message":{"role":"user","content":[{"type":"text","text":"<system-reminder>差し込み</system-reminder>"}]},"uuid":"u5","timestamp":"2026-11-13T12:00:09.000Z"}
+{"parentUuid":"u5","isSidechain":false,"type":"user","message":{"role":"user","content":"<command-name>/compact</command-name>\n<command-message>compact</command-message>"},"uuid":"u6","timestamp":"2026-11-13T12:00:10.000Z"}
+{"parentUuid":"u6","isSidechain":false,"type":"user","isCompactSummary":true,"isVisibleInTranscriptOnly":true,"message":{"role":"user","content":"This session is being continued from a previous conversation. 要約の秘密 SECRETKEY=zzz"},"uuid":"u7","timestamp":"2026-11-13T12:00:10.500Z"}
+{"parentUuid":"u7","isSidechain":false,"type":"user","message":{"role":"user","content":"<local-command-stdout>命令の出力</local-command-stdout>"},"uuid":"u8","timestamp":"2026-11-13T12:00:10.600Z"}
+{not json
+{"type":"assistant","isSidechain":false,"message":"形の違う行"}
+{"parentUuid":"u6","isSidechain":false,"type":"assistant","message":{"id":"m4","role":"assistant","content":[{"type":"tool_use","id":"t3","name":"mcp__claude_ai_Chat__chat_send_message","input":{"channel":"x","text":"中身"}}],"stop_reason":"tool_use"},"uuid":"a6","timestamp":"2026-11-13T12:00:11.000Z"}
+{"parentUuid":"a6","isSidechain":false,"type":"assistant","message":{"id":"m5","role":"assistant","content":[{"type":"text","text":"できました。"}],"stop_reason":"end_turn"},"uuid":"a7","timestamp":"2026-11-13T12:00:12.000Z"}

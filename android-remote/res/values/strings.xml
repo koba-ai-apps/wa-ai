@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Wa-Ai</string>
+    <!-- スマホの「共有」に出る行き先の名前（日本語は values-ja） -->
+    <string name="share_target">Send to PC chat</string>
+</resources>

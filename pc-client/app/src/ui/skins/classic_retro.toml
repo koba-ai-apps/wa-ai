@@ -1,0 +1,105 @@
+# クラシック原色＝Windows 98 の見た目。明るい画面の値は 98.css（MIT）から。暗い画面は 98 に元が無いので「暗い灰の地＋二重の縁」で作った案（後で値だけ替えられる）。
+# 既定（classic_warm）との形の違い: 縁を二重（bevel_double）・角の丸み 0・タイトルバーを横グラデーション・主のボタンに黒い外枠。書いていない役割は base（classic_warm）から受け継ぐ。
+# 色の数は絞る（灰・白・濃紺・黒と、状態の色だけ）。灰の上で 98 の緑 #008000 は 2.82:1・無効の字 #808080 は 2.17:1 で読めないので、状態の色は 4.5:1 に届く濃さにしてある。
+# 字の組は skin_data.rs の試験（4.5:1）・縁と枠は 3.0:1 を全部の組で見ている。
+key = "classic_retro"
+label = "クラシック原色 98"
+base = "classic_warm"
+
+[dark]
+# 形
+bevel_double = true
+title_bar = true
+select_style = "solid"
+btn_default_outline = true
+rounding = 0
+bar_rounding = 0
+# 下地（暗い灰の地・入力欄と一覧と会話の箱は黒地）
+bg_base = "#2B2C30"
+bg_panel = "#2B2C30"
+bg_card = "#2B2C30"
+bg_elev = "#2B2C30"
+bg_input = "#0E0E10"
+bg_user = "#383A40"
+# タイトルバー（左 #000080 → 右 #0B5F9E・白字）。選んだ行も同じ #000080 地に白字
+bg_title = "#000080"
+bg_title_end = "#0B5F9E"
+title_fg = "#FFFFFF"
+# 枠・二重の縁（明 #7C7F8A／暗 #0A0A0C・内は中間）
+border_sub = "#4A4C55"
+border_strong = "#7C7F8A"
+bevel_hi = "#7C7F8A"
+bevel_lo = "#0A0A0C"
+bevel_outer_hi = "#7C7F8A"
+bevel_inner_hi = "#4A4C55"
+bevel_outer_lo = "#0A0A0C"
+bevel_inner_lo = "#17181B"
+outline_color = "#B8BAC4"
+# 字
+text_main = "#C8C8CC"
+text_muted = "#B0B0B8"
+text_faint = "#A4A4AC"
+# アクセント（リンク・未読の印・押している所の線）
+accent = "#7FB0FF"
+accent_fg = "#101214"
+accent_soft = "#42444D"
+# 会話の状態
+st_wait = "#E8B04A"
+st_attn = "#7FB0FF"
+st_work = "#6FCF8A"
+st_fail = "#FF7B7B"
+st_done = "#9A9AA4"
+# 危険・成功（ボタンは地と同じ面の色で、字だけ色を付ける）
+danger = "#FF7B7B"
+danger_soft = "#2B2C30"
+success = "#6FCF8A"
+success_soft = "#2B2C30"
+
+[light]
+# 形
+bevel_double = true
+title_bar = true
+select_style = "solid"
+btn_default_outline = true
+rounding = 0
+bar_rounding = 0
+# 下地（地は #C0C0C0・入力欄と一覧と会話の箱は白地の凹み・自分の発言は #DFDFDF）
+bg_base = "#C0C0C0"
+bg_panel = "#C0C0C0"
+bg_card = "#C0C0C0"
+bg_elev = "#C0C0C0"
+bg_input = "#FFFFFF"
+bg_user = "#DFDFDF"
+# タイトルバー（左 #000080 → 右 #1084D0・白字）。選んだ行も同じ #000080 地に白字
+bg_title = "#000080"
+bg_title_end = "#1084D0"
+title_fg = "#FFFFFF"
+# 枠・二重の縁（外 左上 #FFFFFF／右下 #0A0A0A・内 左上 #DFDFDF／右下 #808080）
+border_sub = "#808080"
+border_strong = "#404040"
+bevel_hi = "#FFFFFF"
+bevel_lo = "#0A0A0A"
+bevel_outer_hi = "#FFFFFF"
+bevel_inner_hi = "#DFDFDF"
+bevel_outer_lo = "#0A0A0A"
+bevel_inner_lo = "#808080"
+outline_color = "#000000"
+# 字（補足の #404040 は灰の上で 5.7:1）
+text_main = "#000000"
+text_muted = "#404040"
+text_faint = "#4D4D4D"
+# アクセント（リンク・主のボタンでない「選んでいる」印）
+accent = "#000080"
+accent_fg = "#FFFFFF"
+accent_soft = "#DFDFDF"
+# 会話の状態（灰の上でも 4.5:1）
+st_wait = "#6A4600"
+st_attn = "#0000FF"
+st_work = "#005800"
+st_fail = "#A00000"
+st_done = "#4D4D4D"
+# 危険・成功（ボタンは地と同じ面の色で、字だけ色を付ける）
+danger = "#A00000"
+danger_soft = "#C0C0C0"
+success = "#005800"
+success_soft = "#C0C0C0"
