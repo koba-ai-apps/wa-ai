@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://koba-ai-apps.github.io/wa-ai/sitemap.xml

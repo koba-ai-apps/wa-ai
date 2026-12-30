@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'sha256-cq+0MKRpXc6xJXJmSsCVpJ9xT2FyfmiHM15WXibukcI=' 'sha256-1/WLg3aVGYmqbt0MzeRM6Zc2W/NkgJxynbWXp7c6qDw='; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Wa-Ai（和・エーアイ）の使い方。どの端末に何を入れるか、入れ方、QR コードでの連携、外出先から使う方法、つながらない時、安全について。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='22' fill='%23F2EDE4'/%3E%3Cpath d='M28 48Q36 90 54 54Q72 90 80 48' fill='none' stroke='%232E5D8A' stroke-width='8.5' stroke-linecap='round'/%3E%3Ccircle cx='54' cy='36' r='7.5' fill='%23B5472F'/%3E%3C/svg%3E">
+<title>使い方｜Wa-Ai（和・エーアイ）</title>
+<link rel="canonical" href="https://koba-ai-apps.github.io/wa-ai/guide.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="使い方｜Wa-Ai（和・エーアイ）">
+<meta property="og:description" content="どの端末に何を入れるか、入れ方、QR コードでの連携、つながらない時、安全について。">
+<meta property="og:url" content="https://koba-ai-apps.github.io/wa-ai/guide.html">
+<meta property="og:image" content="https://koba-ai-apps.github.io/wa-ai/img/ogp.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+// 言葉: 前に選んだ方。無ければブラウザの言葉（描く前に決めて、ちらつかせない）
+(() => {
+  let l; try { l = localStorage.getItem('waai-lang'); } catch {}
+  if (l !== 'ja' && l !== 'en') l = /^ja/i.test(navigator.language || '') ? 'ja' : 'en';
+  document.documentElement.lang = l;
+  if (l === 'en') document.title = 'How to use | Wa-Ai';
+})();
+</script>
+<style>
+  :root { --ai:#2E5D8A; --shu:#B5472F; --shu-ji:#97361f; --sumi:#23272B; --usu:#4f4d45; --sen:#a9a18f; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #f1eee7; color: var(--sumi); }
+  body { position: relative; font-family: "Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",system-ui,sans-serif; line-height: 1.95; overflow-wrap: break-word; line-break: strict; }
+  html[lang="ja"] .en, html[lang="en"] .ja { display: none !important; }
+  [hidden] { display: none !important; }
+  #paper { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+  /* 見出しの書体はトップと同じ（使う字だけに絞って自前で配る・tools/subset-fonts.py・fonts/OFL.txt） */
+  @font-face { font-family: "WaAi Mincho"; src: url("fonts/mincho.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+  :root { --mincho:"WaAi Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; }
+  h1, h2, h3, .mincho { font-family: var(--mincho); font-weight: 600; letter-spacing: .05em; line-height: 1.6; text-wrap: balance; word-break: auto-phrase; }
+  h1 { font-size: clamp(34px, 5vw, 56px); }
+  h2 { font-size: clamp(25px, 3vw, 34px); margin-bottom: 26px; padding-bottom: 10px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5Q30 1 62 4T119 3L118 5Q84 7 58 6T2 7Z' fill='%2323272B'/%3E%3C/svg%3E") left bottom / 92px 8px no-repeat; }
+  h3 { font-size: clamp(20px, 2.2vw, 24px); }
+  h4 { font-size: 16px; line-height: 1.8; margin-bottom: 4px; }
+  p + p, p + ul, ul + p, ol + p, p + pre, pre + p { margin-top: 10px; }
+  ul { padding-left: 1.3em; }
+  li + li { margin-top: 6px; }
+  a { color: var(--ai); text-underline-offset: .2em; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--ai); outline-offset: 3px; }
+  code { font-family: ui-monospace, Consolas, "MS Gothic", monospace; font-size: .92em; overflow-wrap: anywhere; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.75 ui-monospace, Consolas, "MS Gothic", monospace; padding: 10px 14px; border-left: 3px solid var(--sumi); background: rgba(255,253,248,.75); }
+  pre code { font: inherit; }
+  b.ui { font-weight: 700; }
+
+  .skip { position: absolute; left: 12px; top: -80px; z-index: 2; padding: 8px 14px; background: #fdfbf6; border: 2px solid var(--ai); }
+  .skip:focus { top: 8px; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 16px clamp(18px, 4vw, 48px); }
+  .brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+  .brand svg { width: 34px; height: 34px; }
+  .brand b { font-size: 18px; letter-spacing: .08em; }
+  .brand small { font-size: 12px; color: var(--usu); }
+  .tools { margin-left: auto; display: flex; align-items: center; gap: 16px; font-size: 14px; }
+  .lang { display: flex; border-bottom: 1px solid var(--sen); }
+  .lang button { font: inherit; min-height: 40px; min-width: 58px; padding: 0 8px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--usu); cursor: pointer; }
+  .lang button[aria-pressed="true"] { color: var(--sumi); border-bottom-color: var(--shu); font-weight: 700; }
+
+  main { max-width: 1040px; margin: 0 auto; padding: 0 clamp(18px, 4vw, 40px); }
+  section { padding-top: clamp(64px, 9vw, 112px); }
+  .read { max-width: 44em; }
+  .intro { padding: clamp(20px, 4vw, 44px) 0 0; }
+  .lead { margin-top: 10px; font-size: clamp(17px, 2vw, 20px); word-break: auto-phrase; }
+  .meta { margin-top: 6px; font-size: 13px; color: var(--usu); }
+
+  /* 図: どの端末に何を入れるか */
+  .map { margin-top: 36px; }
+  .devs { display: grid; grid-template-columns: minmax(0,1fr) 92px minmax(0,1.15fr) 92px minmax(0,1fr); align-items: start; }
+  .dev { text-align: center; line-height: 1.7; }
+  .dev svg { display: block; margin: 0 auto 6px; height: 150px; max-width: 100%; overflow: visible; }
+  .dev .nm { display: block; font-size: 21px; }
+  .dev .tag { display: inline-block; margin-top: 4px; padding: 0 12px; font-size: 13px; font-weight: 700; line-height: 1.9; background: var(--shu); color: #fff; }
+  .dev .tag.opt { background: none; color: var(--sumi); border: 1px dashed var(--sumi); }
+  .dev .put { margin-top: 12px; padding-top: 10px; border-top: 2px solid var(--sumi); }
+  .dev.sub .put { border-top: 2px dashed var(--sen); }
+  .dev .put strong { display: block; font-size: 17px; }
+  .dev .put code { display: block; font-size: 12.5px; }
+  .dev .note { margin-top: 8px; font-size: 13px; color: var(--usu); text-align: left; }
+  .link { height: 150px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--ai); line-height: 1.6; text-align: center; }
+  .link svg { width: 100%; height: 18px; overflow: visible; }
+  .map figcaption { margin-top: 20px; text-align: center; font-size: 14px; color: var(--usu); }
+  .caution { margin-top: 34px; padding-left: 16px; border-left: 4px solid var(--shu); max-width: 44em; }
+  @media (min-width: 861px) {
+    .devs > * { grid-row: 1; }
+    .phone { grid-column: 1; } .qr { grid-column: 2; } .pc { grid-column: 3; } .ssh { grid-column: 4; } .sub { grid-column: 5; }
+  }
+  /* 狭い画面: 上から手順の番号の順。線は 2 本とも PC から出る（実線＝スマホ・点線＝別の PC） */
+  @media (max-width: 860px) {
+    .devs { grid-template-columns: minmax(0,1fr); max-width: 460px; margin: 0 auto; }
+    .dev { position: relative; display: grid; grid-template-columns: 80px minmax(0,1fr); column-gap: 16px; align-content: start; justify-items: start; text-align: left; }
+    .dev svg { grid-column: 1; grid-row: 1 / span 4; width: 80px; height: auto; margin: 6px 0 0; }
+    .dev > :not(svg) { grid-column: 2; }
+    .dev .put { justify-self: stretch; margin-top: 8px; padding-top: 6px; }
+    .dev.phone, .dev.sub { grid-template-columns: 56px minmax(0,1fr); column-gap: 12px; padding-left: 44px; }
+    .dev.phone svg, .dev.sub svg { width: 56px; }
+    .link { position: relative; display: block; height: auto; padding: 14px 0 10px 44px; text-align: left; font-size: 13px; }
+    .link svg, .link br { display: none; }
+    .pc::before, .pc::after, .qr::before, .qr::after, .phone::before, .phone::after, .ssh::after, .sub::after { content: ""; position: absolute; top: 0; bottom: 0; }
+    .pc::before, .qr::before { left: 24px; border-left: 4px solid var(--ai); }
+    .pc::after, .qr::after, .phone::after, .ssh::after { left: 8px; border-left: 3px dashed var(--ai); }
+    .pc::before, .pc::after { top: 78px; }
+    .phone::before { left: 24px; width: 18px; bottom: auto; height: 36px; border-left: 4px solid var(--ai); border-bottom: 4px solid var(--ai); }
+    .sub::after { left: 8px; width: 34px; bottom: auto; height: 34px; border-left: 3px dashed var(--ai); border-bottom: 3px dashed var(--ai); }
+  }
+
+  /* 始める前に要る物 */
+  .need { display: grid; grid-template-columns: minmax(0, 12em) minmax(0,1fr); max-width: 46em; border-top: 2px solid var(--sumi); }
+  .need dt, .need dd { padding: 12px 0; border-bottom: 1px solid var(--sen); }
+  .need dt { font-weight: 700; padding-right: 16px; }
+  @media (max-width: 560px) { .need { grid-template-columns: minmax(0,1fr); } .need dt { border: 0; padding-bottom: 0; } .need dd { padding-top: 2px; } }
+
+  /* 手順: 番号をつなぐ藍の一本線 */
+  .steps { list-style: none; padding: 0; }
+  .steps > li { position: relative; margin: 0; padding: 0 0 64px 84px; }
+  .steps > li:last-child { padding-bottom: 0; }
+  .steps > li:not(:last-child)::before { content: ""; position: absolute; left: 22px; top: 50px; bottom: -2px; width: 14px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='120' viewBox='0 0 14 120'%3E%3Cpath d='M4.6 0C3 30 7 44 6 62S3 96 4.6 120H9.4C8 98 11 82 10 60S8 28 9.4 0Z' fill='%232E5D8A'/%3E%3C/svg%3E") repeat-y; }
+  .num { position: absolute; left: 0; top: -4px; width: 58px; height: 58px; display: grid; place-items: center; font: 600 26px/1 var(--mincho); }
+  .num svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .num span { position: relative; }
+  .steps h3 { margin-bottom: 14px; }
+  .do { max-width: 42em; padding-left: 1.4em; }
+  .do li { margin-top: 10px; }
+  .side { max-width: 42em; margin-top: 22px; padding: 14px 0; border-top: 1px solid var(--sen); border-bottom: 1px solid var(--sen); }
+  .side.ja ~ .side.ja, .side.en ~ .side.en { margin-top: 0; border-top: 0; }
+  .stuck { max-width: 42em; margin-top: 20px; padding-left: 16px; border-left: 4px solid var(--ai); }
+  .stuck h4 { color: var(--ai); }
+  @media (max-width: 560px) {
+    .brand small { display: none; }
+    .steps > li { padding-left: 42px; padding-bottom: 52px; }
+    .steps > li:not(:last-child)::before { left: 9px; top: 34px; }
+    .num { top: 0; width: 32px; height: 32px; font-size: 17px; }
+    .do { padding-left: 1.2em; }
+  }
+
+  /* つながらない時 */
+  .faq { max-width: 46em; border-top: 2px solid var(--sumi); }
+  details { border-bottom: 1px solid var(--sen); }
+  summary { position: relative; min-height: 52px; padding: 12px 0 12px 34px; font-weight: 700; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary::before, summary::after { content: ""; position: absolute; left: 4px; top: 26px; width: 16px; height: 2px; background: var(--ai); }
+  summary::after { transform: rotate(90deg); }
+  details[open] summary::after { display: none; }
+  details > div { padding: 0 0 18px 34px; }
+
+  /* 紙に墨の枠（トップの写真の枠と同じ描き方）: 目を止めてほしい所と、貼る文 */
+  .sheet { position: relative; max-width: 46em; padding: 18px 20px; background: rgba(255,253,248,.82); }
+  .sheet::after { content: ""; position: absolute; inset: 0; border: solid var(--sumi); border-width: 2px 3px 3px 2px; border-radius: 3px 7px 4px 6px; filter: url(#te); pointer-events: none; }
+
+  /* 管理者のウィンドウ: チェックは入れない */
+  .noadmin { margin: 8px 0 4px; }
+  .noadmin.sheet::after { border-color: var(--shu); border-width: 3px 4px 4px 3px; }
+  .box { display: flex; align-items: flex-start; gap: 10px; font-weight: 700; line-height: 1.7; }
+  .box svg { flex: none; width: 26px; height: 26px; margin-top: 1px; overflow: visible; }
+  .noadmin .tag { display: inline-block; margin: 10px 0 2px 36px; padding: 0 12px; background: var(--shu); color: #fff; font-weight: 700; }
+  .noadmin dl { margin-top: 10px; border-top: 1px solid var(--sen); }
+  .noadmin dl div { display: grid; grid-template-columns: 7.5em minmax(0,1fr); gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--sen); }
+  .noadmin dt { font-weight: 700; }
+  .noadmin .risk dt { color: var(--shu-ji); }
+  .noadmin p { margin-top: 8px; font-size: 14px; color: var(--usu); }
+  @media (max-width: 560px) { .noadmin { padding: 14px 12px; } .noadmin .tag { margin-left: 0; } .noadmin dl div { grid-template-columns: minmax(0,1fr); gap: 0; } }
+
+  /* AI に手伝ってもらう */
+  .ai-entry { margin-top: 26px; text-align: center; font-weight: 700; }
+  .help { margin-bottom: 44px; max-width: 46em; }
+  .help h3 { margin-bottom: 10px; }
+  .help .sheet { margin: 18px 0; }
+  .help pre { border: 0; background: none; padding: 0; font: inherit; line-height: 1.9; }
+  .copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+  .copy button { font: inherit; font-weight: 700; min-height: 46px; padding: 0 30px; border: 0; border-radius: 5px 9px 6px 8px; background: var(--ai); color: #fff; cursor: pointer; }
+  .copy button:hover { filter: brightness(1.08); }
+  .copy span { font-weight: 700; color: var(--ai); }
+
+  .safe h3 { margin: 34px 0 8px; }
+  .docs { margin-top: 36px; }
+  footer { max-width: 1040px; margin: 0 auto; padding: 96px clamp(18px, 4vw, 40px) 56px; font-size: 13px; color: var(--usu); }
+</style>
+</head>
+<body>
+<canvas id="paper" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="te" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="3.4"/></filter></svg>
+
+<a class="skip" href="#main"><span class="ja">本文へ移動</span><span class="en" lang="en">Skip to content</span></a>
+
+<header>
+  <a class="brand" href="index.html">
+    <svg viewBox="0 0 108 108" aria-hidden="true"><path d="M 28 48 Q 36 90 54 54 Q 72 90 80 48" fill="none" stroke="#2E5D8A" stroke-width="8.5" stroke-linecap="round"/><circle cx="54" cy="36" r="7.5" fill="#B5472F"/></svg>
+    <b>Wa-Ai</b><small class="ja">和・エーアイ</small>
+  </a>
+  <div class="tools">
+    <a href="https://github.com/koba-ai-apps/wa-ai">GitHub</a>
+    <div class="lang" id="lang" role="group" aria-label="言語 / Language" hidden>
+      <button type="button" data-l="ja" lang="ja">日本語</button>
+      <button type="button" data-l="en" lang="en">English</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+  <div class="intro">
+    <h1><span class="ja">使い方</span><span class="en" lang="en">How to use Wa-Ai</span></h1>
+    <p class="lead ja">最初に入れるのは 2 か所です。AI が動く PC と、スマホ。</p>
+    <p class="lead en" lang="en">You start with two installs: one on the PC where the AI runs, and one on your phone.</p>
+    <p class="meta ja">無料・ベータ版・非公式のソフトです。</p>
+    <p class="meta en" lang="en">Free, beta, unofficial software.</p>
+
+    <figure class="map">
+      <div class="devs">
+
+        <div class="dev pc">
+          <svg viewBox="0 0 220 170" aria-hidden="true"><g filter="url(#te)" fill="none" stroke="#23272B" stroke-linecap="round" stroke-linejoin="round">
+            <path fill="#fdfbf6" stroke="none" d="M 16 12 H 204 V 128 H 16 Z"/>
+            <path stroke-width="5.5" d="M 20 12 H 202 Q 207 70 204 128 H 16 Q 12 70 17 11"/>
+            <path stroke-width="4.5" d="M 92 130 L 86 158 M 128 130 L 136 158 M 66 161 Q 110 155 156 161"/>
+            <path stroke="#2E5D8A" stroke-width="5" d="M 134 40 C 100 32 74 50 76 72 C 78 100 126 110 144 84 C 156 66 150 50 136 42"/></g>
+            <text x="110" y="81" text-anchor="middle" font-size="30" class="mincho" fill="#23272B">AI</text></svg>
+          <b class="nm mincho"><span class="ja">AI が動く PC</span><span class="en" lang="en">PC that runs the AI</span></b>
+          <span class="tag"><span class="ja">手順 1 で入れる</span><span class="en" lang="en">Step 1</span></span>
+          <div class="put">
+            <strong><span class="ja">サーバー（受信側）</span><span class="en" lang="en">The server</span></strong>
+            <code class="ja">waai-receiver-<wbr>setup-&lt;版&gt;.exe</code>
+            <code class="en" lang="en">waai-receiver-<wbr>setup-&lt;version&gt;.exe</code>
+          </div>
+          <p class="note ja">Claude Code などの AI のソフトは、この PC に自分で入れておきます。この PC の画面でも Wa-Ai を使いたい時は、PC 版も入れます（任意）。</p>
+          <p class="note en" lang="en">Install the AI tools (Claude Code and so on) on this PC yourself. Add the desktop app here too if you want Wa-Ai on this screen (optional).</p>
+        </div>
+
+        <div class="link qr">
+          <svg class="h" viewBox="0 0 92 18" preserveAspectRatio="none" aria-hidden="true"><path filter="url(#te)" fill="#2E5D8A" d="M 3 9 Q 30 4 60 7 T 89 8 L 88 11 Q 60 13 44 12 T 4 13 Z"/></svg>
+          <span class="ja">QR コード<br>で連携</span><span class="en" lang="en">Pair by <br>QR code</span>
+        </div>
+
+        <div class="dev phone">
+          <svg viewBox="0 0 160 170" aria-hidden="true"><g filter="url(#te)" fill="none" stroke="#23272B" stroke-linecap="round" stroke-linejoin="round">
+            <path fill="#fdfbf6" stroke="none" d="M 46 8 H 114 V 162 H 46 Z"/>
+            <path stroke-width="4.5" d="M 58 8 H 103 Q 116 8 116 22 V 148 Q 116 162 102 162 H 57 Q 44 162 44 148 V 22 Q 44 8 60 7"/>
+            <path stroke-width="3" d="M 70 20 H 90"/>
+            <path stroke-width="3" d="M 57 46 H 92 M 68 66 H 103 M 57 86 H 84"/>
+            <path stroke="#B5472F" stroke-width="5" d="M 60 128 L 72 139 L 99 112"/></g></svg>
+          <b class="nm mincho"><span class="ja">スマホ</span><span class="en" lang="en">Phone</span></b>
+          <span class="tag"><span class="ja">手順 2 で入れる</span><span class="en" lang="en">Step 2</span></span>
+          <div class="put">
+            <strong><span class="ja">アプリ</span><span class="en" lang="en">The app</span></strong>
+            <code class="ja">waai-&lt;版&gt;.apk</code>
+            <code class="en" lang="en">waai-&lt;version&gt;.apk</code>
+          </div>
+          <p class="note ja">AI の返事を読み、続きを頼み、許可の確認に答えます。</p>
+          <p class="note en" lang="en">Read replies, send follow-ups and answer permission prompts.</p>
+        </div>
+
+        <div class="link ssh">
+          <svg class="h" viewBox="0 0 92 18" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="#2E5D8A" stroke-width="3" stroke-dasharray="9 7" d="M 3 10 Q 46 6 89 9"/></svg>
+          <span class="ja">SSH <br>で連携</span><span class="en" lang="en">Connect <br>over SSH</span>
+        </div>
+
+        <div class="dev sub">
+          <svg viewBox="0 0 220 170" aria-hidden="true"><g filter="url(#te)" fill="none" stroke="#23272B" stroke-linecap="round" stroke-linejoin="round">
+            <path fill="#fdfbf6" stroke="none" d="M 46 40 H 174 V 124 H 46 Z"/>
+            <path stroke-width="4" stroke-dasharray="14 9" d="M 46 124 V 40 H 174 V 124"/>
+            <path stroke-width="4" d="M 22 138 Q 110 132 198 138 L 188 150 Q 110 156 32 150 Z"/>
+            <path stroke-width="3" d="M 64 64 H 128 M 64 82 H 152 M 64 100 H 112"/></g></svg>
+          <b class="nm mincho"><span class="ja">別の PC</span><span class="en" lang="en">Another PC</span></b>
+          <span class="tag opt"><span class="ja">要る人だけ</span><span class="en" lang="en">Only if you need it</span></span>
+          <div class="put">
+            <strong><span class="ja">PC 版</span><span class="en" lang="en">The desktop app</span></strong>
+            <code class="ja">waai-pc-<wbr>setup-&lt;版&gt;.exe</code>
+            <code class="en" lang="en">waai-pc-<wbr>setup-&lt;version&gt;.exe</code>
+          </div>
+          <p class="note ja">別の PC からつなぐには、AI が動く PC に SSH で入れる準備が要ります。</p>
+          <p class="note en" lang="en">To connect from another PC, you must already be able to reach the AI PC by SSH.</p>
+        </div>
+
+      </div>
+      <figcaption class="ja">作者の中継サーバーはありません。自分の端末どうしが直接つながります。</figcaption>
+      <figcaption class="en" lang="en">The author runs no relay server. Your devices connect to each other directly.</figcaption>
+    </figure>
+
+    <p class="ai-entry ja">分からない時は、<a href="#ai-help">AI に手伝ってもらえます</a>。</p>
+    <p class="ai-entry en" lang="en">Stuck? <a href="#ai-help">Your AI can walk you through it</a>.</p>
+
+    <p class="caution ja"><strong>使う前に:</strong> 連携した端末からは、その PC をほぼ何でも操作できます。<a href="#safety">安全について</a>を先に読んでください。</p>
+    <p class="caution en" lang="en"><strong>Before you start:</strong> a paired device can do almost anything on that PC. Read <a href="#safety">the safety notes</a> first.</p>
+  </div>
+
+  <section aria-labelledby="h-need">
+    <h2 id="h-need"><span class="ja">始める前に要る物</span><span class="en" lang="en">What you need</span></h2>
+    <dl class="need">
+      <dt><span class="ja">AI が動く PC</span><span class="en" lang="en">PC that runs the AI</span></dt>
+      <dd><span class="ja">Windows 11（ほかの Windows では確かめていません）</span><span class="en" lang="en">Windows 11 (other Windows versions are untested)</span></dd>
+      <dt><span class="ja">AI のソフト</span><span class="en" lang="en">AI tools</span></dt>
+      <dd><span class="ja">使う物（Claude Code・Codex・Antigravity など）を自分で入れて、ログインしておきます。</span><span class="en" lang="en">Install the ones you use (Claude Code, Codex, Antigravity and so on) and sign in.</span></dd>
+      <dt><span class="ja">スマホ</span><span class="en" lang="en">Phone</span></dt>
+      <dd><span class="ja">Android 11 以上（iPhone 向けはありません）</span><span class="en" lang="en">Android 11 or later (there is no iPhone version)</span></dd>
+      <dt><span class="ja">ネットワーク</span><span class="en" lang="en">Network</span></dt>
+      <dd><span class="ja">PC とスマホが同じ Wi-Fi にある事。外出先でも使うなら、両方に <a href="#away">Tailscale</a> を入れます。</span><span class="en" lang="en">PC and phone on the same Wi-Fi. To use it away from home, install <a href="#away">Tailscale</a> on both.</span></dd>
+    </dl>
+  </section>
+
+  <section aria-labelledby="h-steps">
+    <h2 id="h-steps"><span class="ja">手順</span><span class="en" lang="en">Steps</span></h2>
+    <ol class="steps">
+
+      <li>
+        <span class="num" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#fdfbf6"/><path filter="url(#te)" fill="none" stroke="#2E5D8A" stroke-width="4" stroke-linecap="round" d="M 20 5 C 40 -2 58 12 56 32 C 55 49 40 58 27 56 C 11 54 2 40 4 27 C 6 16 11 10 17 7"/></svg><span>1</span></span>
+        <h3><span class="ja">PC にサーバーを入れる</span><span class="en" lang="en">Install the server on the PC</span></h3>
+
+        <ol class="do ja">
+          <li><a href="https://github.com/koba-ai-apps/wa-ai/releases">ダウンロードのページ（Releases）</a>から <code>waai-receiver-setup-&lt;版&gt;.exe</code> を取ります。</li>
+          <li>実行します。下の「Windows によって PC が保護されました」が出たら、書いてあるとおりに確かめてから進みます。管理者の確認が出ます。</li>
+          <li>インストールの途中の次の欄は、<strong>チェックを入れずに</strong>進みます。
+            <div class="noadmin sheet">
+              <span class="box"><svg viewBox="0 0 26 26" aria-hidden="true"><path filter="url(#te)" fill="#fdfbf6" stroke="#23272B" stroke-width="2.5" d="M 3 3 H 23 V 23 H 3 Z"/></svg>管理者のウィンドウも操作する</span>
+              <span class="tag">ふつうは入れない</span>
+              <dl>
+                <div><dt>入れると増える</dt><dd>タスク マネージャーや「管理者として実行」したアプリのウィンドウも操作できる。</dd></div>
+                <div class="risk"><dt>危なくなる</dt><dd>連携した端末を盗まれたり乗っ取られたりすると、被害が PC 全体に及ぶ。</dd></div>
+              </dl>
+              <p>入れなくても、ほかのウィンドウは操作できます。要る時は、後からインストーラーをもう一度実行して入れられます（<a href="#safety">安全について</a>）。</p>
+            </div></li>
+          <li>今のネットワークを Wi-Fi 接続に使うかを聞かれます。自宅など信頼できるネットワークでだけ <b class="ui">「はい」</b>を選びます。</li>
+          <li>最後の画面の <b class="ui">「スマホを連携する」</b>を選ぶと QR コードが出ます（手順 3 で使います）。スマホの準備がまだなら、後で出し直せます。</li>
+        </ol>
+        <ol class="do en" lang="en">
+          <li>Get <code>waai-receiver-setup-&lt;version&gt;.exe</code> from the <a href="https://github.com/koba-ai-apps/wa-ai/releases">download page (Releases)</a>.</li>
+          <li>Run it. If "Windows protected your PC" appears, check the file as described below before going on. It asks for administrator approval. The installer is in Japanese on a Japanese Windows and in English otherwise.</li>
+          <li>During setup, <strong>leave this box unchecked</strong>:
+            <div class="noadmin sheet">
+              <span class="box"><svg viewBox="0 0 26 26" aria-hidden="true"><path filter="url(#te)" fill="#fdfbf6" stroke="#23272B" stroke-width="2.5" d="M 3 3 H 23 V 23 H 3 Z"/></svg>Also control administrator windows</span>
+              <span class="tag">Usually leave it off</span>
+              <dl>
+                <div><dt>What it adds</dt><dd>You can also control Task Manager and apps started with "Run as administrator".</dd></div>
+                <div class="risk"><dt>The risk</dt><dd>If a paired device is stolen or taken over, the damage reaches the whole PC.</dd></div>
+              </dl>
+              <p>Other windows work without it. If you need it, run the installer again later (see <a href="#safety">Safety</a>).</p>
+            </div></li>
+          <li>It asks whether to use the current network for Wi-Fi. Say yes only on a network you trust.</li>
+          <li>On the last page, <b class="ui">"Link a phone"</b> shows the QR code used in step 3. If your phone isn't ready yet, you can show it again later.</li>
+        </ol>
+
+        <div class="side ja">
+          <h4>「Windows によって PC が保護されました」が出たら</h4>
+          <p>このソフトのインストーラーには<strong>コード署名（発行元を証明する電子署名）がありません</strong>。そのため Windows が警告を出します。実行する前に、ファイルが Releases の物と同じかを確かめてください。ダウンロードしたフォルダで PowerShell を開き、次を実行します（ファイル名は自分の物に替えます）。</p>
+          <pre><code>Get-FileHash .\waai-receiver-setup-&lt;版&gt;.exe -Algorithm SHA256</code></pre>
+          <p>出た値が Releases に書いてある sha256 と同じなら（大文字と小文字の違いは無視します）、警告の画面で <b class="ui">「詳細情報」→「実行」</b>を押します。<strong>違う場合は実行せず、削除してください。</strong>一致で分かるのは公開した物と同じファイルである事だけで、安全を保証する物ではありません。</p>
+        </div>
+        <div class="side en" lang="en">
+          <h4>If "Windows protected your PC" appears</h4>
+          <p>The installers are <strong>not code-signed</strong>, so Windows warns you. Before running one, check that it matches the release. Open PowerShell in your download folder and run this (use your own file name):</p>
+          <pre><code>Get-FileHash .\waai-receiver-setup-&lt;version&gt;.exe -Algorithm SHA256</code></pre>
+          <p>If the result matches the sha256 on the release page (ignore upper and lower case), choose <b class="ui">"More info"</b> then <b class="ui">"Run anyway"</b>. <strong>If it differs, do not run it; delete it.</strong> A match only shows that the file is the one that was published; it does not guarantee safety.</p>
+        </div>
+
+        <div class="side ja">
+          <h4>この PC でも画面を使いたい時（任意）</h4>
+          <p><code>waai-pc-setup-&lt;版&gt;.exe</code> を実行し、最初の画面「はじめに」で <b class="ui">「この PC とつなぐ」</b>を押します。スマホだけで使うなら要りません。</p>
+        </div>
+        <div class="side en" lang="en">
+          <h4>If you also want Wa-Ai on this PC's screen (optional)</h4>
+          <p>Run <code>waai-pc-setup-&lt;version&gt;.exe</code> and press <b class="ui">"Connect this PC"</b> on the "Get started" screen. Skip this if you only use the phone.</p>
+        </div>
+
+        <div class="stuck ja">
+          <h4>つまずいたら</h4>
+          <p>ネットワークの問いで「はい」を選ばなかった時は、そのネットワークにつないだまま、スタートメニューの <b class="ui">「このネットワークを使う（Wi-Fi）」</b>を開きます。</p>
+        </div>
+        <div class="stuck en" lang="en">
+          <h4>If you get stuck</h4>
+          <p>If you didn't say yes to the network question, stay connected to that network and open <b class="ui">"Use this network (Wi-Fi)"</b> in the Start menu.</p>
+        </div>
+      </li>
+
+      <li>
+        <span class="num" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#fdfbf6"/><path filter="url(#te)" fill="none" stroke="#2E5D8A" stroke-width="4" stroke-linecap="round" d="M 20 5 C 40 -2 58 12 56 32 C 55 49 40 58 27 56 C 11 54 2 40 4 27 C 6 16 11 10 17 7"/></svg><span>2</span></span>
+        <h3><span class="ja">スマホにアプリを入れる</span><span class="en" lang="en">Install the app on your phone</span></h3>
+        <ol class="do ja">
+          <li>スマホで <a href="https://github.com/koba-ai-apps/wa-ai/releases">Releases</a> を開き、<code>waai-&lt;版&gt;.apk</code> を取って開きます。</li>
+          <li><b class="ui">「提供元不明のアプリ」</b>の許可を求められたら、入れる時だけ許可します。</li>
+          <li>アプリを開くと <b class="ui">「はじめに」</b>の画面が出ます。</li>
+        </ol>
+        <ol class="do en" lang="en">
+          <li>On the phone, open <a href="https://github.com/koba-ai-apps/wa-ai/releases">Releases</a>, download <code>waai-&lt;version&gt;.apk</code> and open it.</li>
+          <li>If Android asks to allow installing from an unknown source, allow it for this install only.</li>
+          <li>Open the app. The <b class="ui">"Get started"</b> screen appears.</li>
+        </ol>
+        <div class="stuck ja">
+          <h4>つまずいたら</h4>
+          <p>入れられない時は、スマホが Android 11 以上かを確かめます。</p>
+        </div>
+        <div class="stuck en" lang="en">
+          <h4>If you get stuck</h4>
+          <p>If it won't install, check that the phone runs Android 11 or later.</p>
+        </div>
+      </li>
+
+      <li>
+        <span class="num" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#fdfbf6"/><path filter="url(#te)" fill="none" stroke="#2E5D8A" stroke-width="4" stroke-linecap="round" d="M 20 5 C 40 -2 58 12 56 32 C 55 49 40 58 27 56 C 11 54 2 40 4 27 C 6 16 11 10 17 7"/></svg><span>3</span></span>
+        <h3><span class="ja">QR コードで連携する</span><span class="en" lang="en">Pair with the QR code</span></h3>
+        <ol class="do ja">
+          <li>PC で QR コードを出します。インストールの最後の画面の <b class="ui">「スマホを連携する」</b>、後からならスタートメニューの <b class="ui">「Wa-Ai を連携（QR）」</b>、PC 版なら <b class="ui">「スマホを連携」</b>です。</li>
+          <li>スマホを PC と同じ Wi-Fi につないで、<b class="ui">「QR コードを読み取る」</b>を押します。画面を閉じた後は <b class="ui">「⚙&#xFE0E;」→「接続先と経路」→「QR で連携」</b>です。カメラの許可を聞かれたら <b class="ui">「許可」</b>を選びます。</li>
+          <li>スマホに <b class="ui">4 桁の番号</b>が出ます。PC のウィンドウに入れて <b class="ui">「決める」</b>を押します（2 分以内）。</li>
+          <li>連携できたら、スマホで <b class="ui">「使い始める」</b>を押します。</li>
+        </ol>
+        <ol class="do en" lang="en">
+          <li>Show the QR code on the PC: <b class="ui">"Link a phone"</b> on the last page of setup, later <b class="ui">"Link Wa-Ai (QR)"</b> in the Start menu, or <b class="ui">"Link a phone"</b> in the desktop app.</li>
+          <li>Connect the phone to the same Wi-Fi as the PC and tap <b class="ui">"Scan the QR code"</b>. If you closed that screen, use <b class="ui">⚙&#xFE0E; → "Connections and routes" → "Link with QR"</b>. Choose "Allow" when asked for the camera.</li>
+          <li>The phone shows a <b class="ui">4-digit number</b>. Enter it in the PC's window and press <b class="ui">"OK"</b> within 2 minutes.</li>
+          <li>Once linked, tap <b class="ui">"Start using"</b> on the phone.</li>
+        </ol>
+        <p class="caution ja">QR コードは<strong>他の人に見せないでください</strong>。写真や画面共有にも写さないでください。先に読み取った端末が連携されます。</p>
+        <p class="caution en" lang="en"><strong>Don't let anyone else see the QR code</strong>, and keep it out of photos and screen sharing. The first device to scan it gets paired.</p>
+        <div class="stuck ja">
+          <h4>つまずいたら</h4>
+          <p>QR コードは 2 分で期限が切れ、1 回だけ使えます。うまくいかない時は、PC で新しい QR コードを出して、もう一度読み取ります。</p>
+        </div>
+        <div class="stuck en" lang="en">
+          <h4>If you get stuck</h4>
+          <p>The QR code expires after 2 minutes and works once. If something goes wrong, show a new one on the PC and scan again.</p>
+        </div>
+      </li>
+
+      <li>
+        <span class="num" aria-hidden="true"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="27" fill="#fdfbf6"/><path filter="url(#te)" fill="none" stroke="#2E5D8A" stroke-width="4" stroke-linecap="round" d="M 20 5 C 40 -2 58 12 56 32 C 55 49 40 58 27 56 C 11 54 2 40 4 27 C 6 16 11 10 17 7"/></svg><span>4</span></span>
+        <h3><span class="ja">1 つ頼んで、許可してみる</span><span class="en" lang="en">Ask for one thing and approve it</span></h3>
+        <ol class="do ja">
+          <li><b class="ui">「通知を受け取る」</b>の画面が出たら、<b class="ui">「通知をオンにする」</b>を押して、次の画面で <b class="ui">「許可」</b>を選びます。</li>
+          <li><b class="ui">「＋ 新しい会話」</b>を押し、PC・AI・フォルダを選びます。<b class="ui">「＋ 新しいフォルダ」</b>で空のフォルダを作って試すと安心です。<b class="ui">「権限」</b>は<b class="ui">「毎回聞く」</b>にします。</li>
+          <li>頼みたい事を書いて <b class="ui">「始める」</b>を押します。例:「このフォルダに memo.txt を作って」</li>
+          <li>AI の許可の確認が出たら、<strong>中身を読んでから</strong> <b class="ui">「許可」</b>か <b class="ui">「拒否」</b>を押します（AI によっては「今回だけ許可」などと出ます）。</li>
+        </ol>
+        <ol class="do en" lang="en">
+          <li>If the <b class="ui">"Get notifications"</b> screen appears, tap <b class="ui">"Turn on notifications"</b>, then <b class="ui">"Allow"</b>.</li>
+          <li>Tap <b class="ui">"+ New chat"</b> and choose the PC, AI and folder. To try safely, make an empty folder with <b class="ui">"+ New folder"</b>. Set <b class="ui">"Permissions"</b> to <b class="ui">"Ask every time"</b>.</li>
+          <li>Write what you want and tap <b class="ui">"Start"</b>. For example: "Create memo.txt in this folder".</li>
+          <li>When a permission prompt appears, <strong>read it first</strong>, then tap <b class="ui">"Allow"</b> or <b class="ui">"Deny"</b> (some AIs show "Allow once" and similar).</li>
+        </ol>
+        <div class="stuck ja">
+          <h4>つまずいたら</h4>
+          <p>AI の会話を始められない・出ない時は、その AI のソフトが PC に入っていて、ログインできているかを確かめます（一度、ソフトを直接起動します）。許可の確認が出るかどうかは、AI の種類・権限の設定・頼む内容で変わります。</p>
+        </div>
+        <div class="stuck en" lang="en">
+          <h4>If you get stuck</h4>
+          <p>If a chat won't start or doesn't appear, check that the AI tool is installed and signed in on the PC (run it directly once). Whether you see a permission prompt depends on the AI, the permission setting and what you ask.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section id="away" aria-labelledby="h-away">
+    <h2 id="h-away"><span class="ja">外出先から使う</span><span class="en" lang="en">Away from home</span></h2>
+    <div class="read ja">
+      <p><a href="https://tailscale.com/download">Tailscale</a> は、自分の端末どうしを安全につなぐ、別の会社のサービスです。同じ Wi-Fi で使うだけなら要りません。</p>
+      <ol class="do">
+        <li>PC とスマホに Tailscale を入れ、<b class="ui">同じアカウント</b>でログインします。</li>
+        <li>Tailscale をサーバーより<strong>後から</strong>入れた時は、サーバーのインストーラーをもう一度実行します（Windows のファイアウォールの許可が足されます）。</li>
+        <li>Wa-Ai の連携をします。済んでいれば、そのまま使える場合があります。</li>
+        <li>外でつながらない時は、PC とスマホの両方で Tailscale がオンかを確かめ、QR コードで連携し直します。</li>
+      </ol>
+    </div>
+    <div class="read en" lang="en">
+      <p><a href="https://tailscale.com/download">Tailscale</a> is another company's service that connects your own devices securely. You don't need it on the same Wi-Fi.</p>
+      <ol class="do">
+        <li>Install Tailscale on the PC and the phone and sign in with the <b class="ui">same account</b>.</li>
+        <li>If you installed Tailscale <strong>after</strong> the server, run the server installer again (it adds the Windows Firewall permission).</li>
+        <li>Pair Wa-Ai. If you already have, it may work as it is.</li>
+        <li>If it doesn't connect from outside, check that Tailscale is on for both, then pair again with the QR code.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-faq">
+    <h2 id="h-faq"><span class="ja">つながらない時</span><span class="en" lang="en">Troubleshooting</span></h2>
+
+    <div class="help" id="ai-help">
+      <h3><span class="ja">分からない時は、AI に手伝ってもらう</span><span class="en" lang="en">Stuck? Let your AI help</span></h3>
+      <p class="ja">Wa-Ai を使う PC には、AI のソフトが入っています。下の文をそのまま貼ると、手順を 1 手ずつ案内してもらえます。最後の（ここに書く）は、自分の言葉に書き替えます。AI は間違える事があります。</p>
+      <p class="en" lang="en">The PC you use Wa-Ai with already has an AI tool. Paste the text below into it and it can guide you one step at a time. Replace "(write here)" at the end with your own words. AI can be wrong.</p>
+
+      <div class="prompt sheet ja" lang="ja">
+        <pre>Wa-Ai（https://github.com/koba-ai-apps/wa-ai）を入れたいです。
+README.md と SECURITY.md を読んで、一度に 1 手ずつ、日本語で案内してください。
+今の状態を調べる時は、読むだけの方法で先に確かめてください。
+設定を変える・ファイルを消す・管理者の権限が要る操作は、何をするかを説明して、私が「はい」と言ってからにしてください。
+ウイルス対策やファイアウォールを切ること、ポートをインターネットに開けることはしないでください。
+QR コード・4 桁の番号・鍵（.waai フォルダの keys.json など）は、表示も送信もしないでください。
+困っていること: （ここに書く）</pre>
+        <p class="copy"><button type="button" hidden>コピー</button><span role="status"></span></p>
+      </div>
+      <div class="prompt sheet en" lang="en">
+        <pre>I want to install Wa-Ai (https://github.com/koba-ai-apps/wa-ai).
+Please read README.md and SECURITY.md and guide me in English, one step at a time.
+When you need to check the current state, check it first in a read-only way.
+Before anything that changes settings, deletes files or needs administrator rights, explain what it will do and wait until I say "yes".
+Do not turn off antivirus or the firewall, and do not open any port to the internet.
+Do not display or send the QR code, the 4-digit number or keys (such as keys.json in the .waai folder).
+My problem: (write here)</pre>
+        <p class="copy"><button type="button" hidden>Copy</button><span role="status"></span></p>
+      </div>
+
+      <ul class="ja">
+        <li>警告の画面の「実行」や、管理者の確認（UAC）の「はい」は、自分で中身を確かめてから押します。</li>
+        <li>記録（ログ）を AI に貼る前に、名前やフォルダの場所などを消します。</li>
+      </ul>
+      <ul class="en" lang="en">
+        <li>Check for yourself before pressing "Run anyway" on a warning, or "Yes" on an administrator (UAC) prompt.</li>
+        <li>Remove names and folder paths from logs before pasting them into the AI.</li>
+      </ul>
+    </div>
+
+    <div class="faq">
+      <details>
+        <summary><span class="ja">Wi-Fi でつながらない</span><span class="en" lang="en">It won't connect over Wi-Fi</span></summary>
+        <div class="ja"><ul>
+          <li>PC とスマホが同じ Wi-Fi か確かめます。</li>
+          <li>Windows の「設定」→「ネットワークとインターネット」で、つないでいるネットワークが「プライベート ネットワーク」か確かめます。</li>
+          <li>そのネットワークにつないだまま、スタートメニューの「このネットワークを使う（Wi-Fi）」を開きます（登録できるのは 8 個まで）。</li>
+        </ul></div>
+        <div class="en" lang="en"><ul>
+          <li>Check that the PC and phone are on the same Wi-Fi.</li>
+          <li>In Windows Settings → Network &amp; internet, check that the network type is "Private".</li>
+          <li>While connected to it, open "Use this network (Wi-Fi)" in the Start menu (up to 8 networks).</li>
+        </ul></div>
+      </details>
+      <details>
+        <summary><span class="ja">QR コードを読んでも「PC に接続できません」と出る</span><span class="en" lang="en">"Can't connect to the PC" after scanning</span></summary>
+        <div class="ja"><p>スマホを PC と同じ Wi-Fi につないで、もう一度読み取ります。離れた場所からは、PC とスマホの両方で Tailscale をオンにします。画面に「Wi-Fi のアドレスがありません」と出る時は、PC で「このネットワークを使う（Wi-Fi）」を開いてから、新しい QR コードを出します。</p></div>
+        <div class="en" lang="en"><p>Connect the phone to the same Wi-Fi as the PC and scan again. Away from home, turn on Tailscale on both. If the message says the QR code has no Wi-Fi address, open "Use this network (Wi-Fi)" on the PC, then show a new QR code.</p></div>
+      </details>
+      <details>
+        <summary><span class="ja">PC 版のボタンが押せず「サーバーが入っていません」と出る</span><span class="en" lang="en">The desktop app says the server isn't installed</span></summary>
+        <div class="ja"><p>先に、その PC でサーバーのインストーラー（<code>waai-receiver-setup</code>）を実行します。</p></div>
+        <div class="en" lang="en"><p>Run the server installer (<code>waai-receiver-setup</code>) on that PC first.</p></div>
+      </details>
+      <details>
+        <summary><span class="ja">AI の会話が出ない</span><span class="en" lang="en">No chats appear</span></summary>
+        <div class="ja"><p>その AI のソフトが PC に入っていて、ログインできているか確かめます。</p></div>
+        <div class="en" lang="en"><p>Check that the AI tool is installed and signed in on the PC.</p></div>
+      </details>
+      <details>
+        <summary><span class="ja">画面の「操作する」が押せない</span><span class="en" lang="en">"Control" is greyed out</span></summary>
+        <div class="ja"><p>相手の PC のサーバーを新しい版にします。なお、ロック画面・ログイン画面・管理者の確認（UAC）の画面は操作できません。</p></div>
+        <div class="en" lang="en"><p>Update the server on the other PC. The lock screen, sign-in screen and administrator (UAC) prompts can't be controlled.</p></div>
+      </details>
+      <details>
+        <summary><span class="ja">管理者として動くアプリ（タスク マネージャーなど）だけ操作できない</span><span class="en" lang="en">Only apps running as administrator don't respond</span></summary>
+        <div class="ja"><p>ふつうの設定では操作できません。そのウィンドウも操作したい時だけ、サーバーのインストーラーをもう一度実行して「管理者のウィンドウも操作する」を選びます。外す時は、もう一度実行して選択を外します。先に<a href="#safety">安全について</a>を読んでください。</p></div>
+        <div class="en" lang="en"><p>That is the normal setting. Only if you want to control those windows too, run the server installer again and choose "Also control administrator windows" (run it again and clear it to turn it off). Read <a href="#safety">Safety</a> first.</p></div>
+      </details>
+      <details>
+        <summary><span class="ja">原因が分からない</span><span class="en" lang="en">Something else</span></summary>
+        <div class="ja"><p>記録を見ます: <code>%USERPROFILE%\.waai\pc-remote.log</code> と <code>install.log</code>。不具合は <a href="https://github.com/koba-ai-apps/wa-ai/issues">Issues</a> で知らせてください。記録を貼る前に、名前やフォルダの場所などを消してください。</p></div>
+        <div class="en" lang="en"><p>Check the logs: <code>%USERPROFILE%\.waai\pc-remote.log</code> and <code>install.log</code>. Report bugs on <a href="https://github.com/koba-ai-apps/wa-ai/issues">Issues</a>; remove personal names and paths from logs before posting.</p></div>
+      </details>
+    </div>
+  </section>
+
+  <section class="safe" id="safety" aria-labelledby="h-safe">
+    <h2 id="h-safe"><span class="ja">安全について</span><span class="en" lang="en">Safety</span></h2>
+
+    <div class="read ja">
+      <h3>中継サーバーはありません</h3>
+      <p>端末と PC が直接つながり、通信は暗号化（TLS 1.3）されます。作者へは何も送りません。ただし、Wa-Ai が起動する AI のソフトは各社のサーバーと通信します。</p>
+      <h3>連携した端末にできる事</h3>
+      <p><strong>端末を渡す事は、PC の前の席を渡す事と同じです。</strong></p>
+      <ul>
+        <li>AI の会話を読み、文を送る</li>
+        <li>許可の確認に「許可」と答える（その結果、AI が PC で命令を実行します）</li>
+        <li>画面を見て、マウスとキーボードを操作する</li>
+        <li>端末の種類と設定によっては、ターミナル（命令を打つ画面）を開く</li>
+      </ul>
+      <p>見るだけの鍵はありません。</p>
+      <h3>サーバーの権限</h3>
+      <p>ふつうは<strong>普段の権限</strong>で動き、管理者として動くアプリのウィンドウは操作できません。インストールで「管理者のウィンドウも操作する」を選ぶと最上位の特権で動き、あなたが管理者の場合は、そのウィンドウにも操作が届きます。その場合、連携した端末を奪われると被害が PC 全体に及びます。必要な時だけ選んでください。どちらでも、共用の PC や大事な業務の PC には入れないでください。</p>
+      <h3>端末をなくした・盗まれた時</h3>
+      <p><strong>すぐに、つないでいた PC すべてで</strong>、PC の前で次の順に押して取り消します。</p>
+      <ol class="do">
+        <li>スタートメニューの <b class="ui">「Wa-Ai」→「連携した端末」</b>を開きます（QR コードの画面の「連携した端末」からも開けます）。</li>
+        <li>その端末の <b class="ui">「取り消す」</b>を押します。心当たりのない端末も取り消します。</li>
+        <li>確認の画面で <b class="ui">「はい」</b>を選びます。</li>
+      </ol>
+      <p>Tailscale を使っている場合は、Tailscale の管理画面でもその端末を削除します。アプリの画面で接続先を削除しただけでは、PC 側の鍵は取り消されません。端末に残った会話の写しや保存したファイルは消えません。</p>
+    </div>
+
+    <div class="read en" lang="en">
+      <h3>No relay server</h3>
+      <p>Your devices connect to the PC directly, encrypted with TLS 1.3. Nothing is sent to the author. The AI tools that Wa-Ai starts do talk to their vendors.</p>
+      <h3>What a paired device can do</h3>
+      <p><strong>Handing over a device is like handing over the seat in front of your PC.</strong></p>
+      <ul>
+        <li>Read chats and send messages</li>
+        <li>Approve permission prompts (the AI then runs commands on the PC)</li>
+        <li>View the screen and use the mouse and keyboard</li>
+        <li>Open a terminal, depending on the kind of key and its settings</li>
+      </ul>
+      <p>There is no view-only key.</p>
+      <h3>Server privileges</h3>
+      <p>The server normally runs with <strong>ordinary user rights</strong> and cannot control windows of apps running as administrator. If you choose "Also control administrator windows" at install, it runs with the highest privileges, and if you are an administrator, input reaches those windows too; a stolen device can then affect the whole PC. Choose it only when you need it. Either way, don't install it on shared or business-critical PCs.</p>
+      <h3>Lost or stolen device</h3>
+      <p><strong>Right away, on every PC it was paired with</strong>, remove it at the PC:</p>
+      <ol class="do">
+        <li>Open <b class="ui">"Wa-Ai" → "Linked devices"</b> in the Start menu (you can also open it from "Linked devices" on the QR code window).</li>
+        <li>Press <b class="ui">"Remove"</b> for that device. Remove any you don't recognise too.</li>
+        <li>Choose <b class="ui">"Yes"</b> to confirm.</li>
+      </ol>
+      <p>If you use Tailscale, remove the device there too. Deleting a connection inside the app does not revoke the key on the PC. Chats and files already saved on the device are not erased.</p>
+    </div>
+
+    <ul class="docs ja">
+      <li><a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/SECURITY.md">守りと危なさ（SECURITY.md）</a></li>
+      <li><a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/PRIVACY.md">プライバシー（PRIVACY.md）</a></li>
+      <li><a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/README.md">説明書（README）</a></li>
+      <li><a href="https://github.com/koba-ai-apps/wa-ai/security/advisories/new">安全上の問題を非公開で知らせる</a>（公開の Issue には書かないでください）</li>
+    </ul>
+    <ul class="docs en" lang="en">
+      <li><a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/SECURITY.md">Security (SECURITY.md)</a></li>
+      <li><a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/PRIVACY.md">Privacy (PRIVACY.md)</a></li>
+      <li><a href="https://github.com/koba-ai-apps/wa-ai/blob/HEAD/README.md">README</a></li>
+      <li><a href="https://github.com/koba-ai-apps/wa-ai/security/advisories/new">Report a vulnerability privately</a> (don't open a public issue)</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p class="ja">非公式のソフトです。画面に出る各社の名前は各社の商標です。ベータ版のため、自分の責任で使ってください。</p>
+  <p class="en" lang="en">Unofficial software. Company names are trademarks of their owners. This is a beta; use it at your own risk.</p>
+</footer>
+
+<script>
+(() => {
+  const root = document.documentElement, box = document.getElementById('lang'), buttons = box.querySelectorAll('button');
+  const mark = () => buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === root.lang)));
+  buttons.forEach(b => b.onclick = () => {
+    root.lang = b.dataset.l;
+    document.title = root.lang === 'en' ? 'How to use | Wa-Ai' : '使い方｜Wa-Ai（和・エーアイ）';
+    try { localStorage.setItem('waai-lang', root.lang); } catch {}
+    mark();
+  });
+  mark(); box.hidden = false;
+
+  // ---- AI に貼る文のコピー。コピーできない所では、文を選んだ状態にする
+  document.querySelectorAll('.prompt').forEach(sheet => {
+    const text = sheet.querySelector('pre'), button = sheet.querySelector('button'), said = sheet.querySelector('[role="status"]'), en = sheet.lang === 'en';
+    button.hidden = false;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(text.textContent);
+        said.textContent = en ? 'Copied' : 'コピーしました';
+      } catch {
+        const range = document.createRange(); range.selectNodeContents(text);
+        getSelection().removeAllRanges(); getSelection().addRange(range);
+        said.textContent = en ? 'The text is selected. Please copy it.' : '文を選びました。そのままコピーしてください。';
+      }
+    };
+  });
+
+  // ---- 和紙（ink.html の紙と同じ描き方）: 動かない。スクロールすると、文章といっしょに紙も送られる
+  const pc = document.getElementById('paper'), gl = pc.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+  if (!gl) { pc.hidden = true; return; }
+  const fs = `precision highp float; uniform vec2 R; uniform float Y, D;
+  float h1(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+  float n2(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
+  mat2 rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+  float crease(vec2 q, vec2 k, float s){ float v=n2(q*k+s), r=1.-abs(v*2.-1.); return mix(v*.75,r*r*r,.45)*smoothstep(.34,.76,n2(q*k*vec2(.62,.37)+s*1.7+5.)); }
+  float height(vec2 p){
+    vec2 w = vec2(n2(p*2.7+2.),n2(p*2.7+8.))-.5, v = vec2(n2(p*17.+4.),n2(p*17.+1.))-.5, m = p+w*.09+v*.03;
+    vec2 q = vec2(dot(m,vec2(.66,-.75)),dot(m,vec2(.75,.66)));
+    float h = .0046*crease(q,vec2(5.2,14.),1.) + .0036*crease(q,vec2(11.,27.),7.) + .0024*crease(q,vec2(29.,50.),3.);
+    vec2 s = p+v*.012;
+    return h + .0030*n2(rot(.5)*s*vec2(58.,72.)) + .0020*n2(rot(1.3)*s*vec2(121.,104.)) + .0011*n2(rot(2.2)*s*vec2(215.,238.));
+  }
+  float chiri(vec2 p){ vec2 g=p*7., i=floor(g); float r=h1(i+31.); if (r<.80) return 0.; vec2 c=fract(g)-.2-.6*vec2(h1(i+5.),h1(i+9.));
+    c=rot(6.28*h1(i+2.))*c; c.y+=.9*c.x*c.x; return smoothstep(.013,.004,abs(c.y))*smoothstep(.03+.09*h1(i+7.),.0,abs(c.x)); }
+  void main(){
+    vec2 px = vec2(gl_FragCoord.x, R.y-gl_FragCoord.y)/D + vec2(0.,Y); vec2 p = vec2(px.x,-px.y)/820.; float e=.0012;
+    float h0=height(p); vec2 g=vec2(height(p+vec2(e,0.))-h0,height(p+vec2(0.,e))-h0)/e;
+    float s=-dot(g,normalize(vec2(.5,.86))), l=s/(1.+abs(s)*1.1);
+    vec3 c=vec3(.948,.938,.915)*(1.+(l>0.?l*.075:l*.20)); c=mix(c,vec3(.62,.50,.33),chiri(p)*.55);
+    gl_FragColor=vec4(c,1.); }`;
+  const sh = (kind, src) => { const o = gl.createShader(kind); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { pc.hidden = true; return; }
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const R = gl.getUniformLocation(prog, 'R'), Y = gl.getUniformLocation(prog, 'Y'), D = gl.getUniformLocation(prog, 'D');
+  const pd = Math.min(devicePixelRatio || 1, 1.25);
+  let queued = false;
+  const paint = () => { queued = false; gl.uniform2f(R, pc.width, pc.height); gl.uniform1f(Y, scrollY); gl.uniform1f(D, pd); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
+  const size = () => { pc.width = innerWidth*pd; pc.height = innerHeight*pd; gl.viewport(0, 0, pc.width, pc.height); paint(); };
+  addEventListener('resize', size); addEventListener('scroll', ask, { passive: true }); size();
+})();
+</script>
+</body>
+</html>
