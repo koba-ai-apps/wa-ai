@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 8 未満用の丸みの四角（生成りの地に藍の W と朱の丸）。minSdk は 31 なので通常は下の anydpi-v26 のアダプティブが使われる。画像は tact-icon/waai-icon-6B.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp" android:height="48dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F2EDE4" android:pathData="M22,0h64a22,22 0,0 1,22 22v64a22,22 0,0 1,-22 22h-64a22,22 0,0 1,-22 -22v-64a22,22 0,0 1,22 -22z" />
+    <path
+        android:pathData="M28,48 Q36,90 54,54 Q72,90 80,48"
+        android:strokeColor="#2E5D8A" android:strokeWidth="8.5"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#B5472F"
+        android:pathData="M46.5,36a7.5,7.5 0,1 0,15 0a7.5,7.5 0,1 0,-15 0z" />
+</vector>

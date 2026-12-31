@@ -1,0 +1,69 @@
+name: 不具合の報告 / Bug report
+description: 動かない・おかしい時 / Something doesn't work
+title: "[不具合/Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **守りの穴はここに書かないでください。** Security タブの非公開の報告を使ってください。
+        連携の鍵・QR コード・個人の名前・フォルダの場所・会話の中身は貼らないでください。
+
+        **Do not report vulnerabilities here.** Use private reporting in the Security tab.
+        Do not paste keys, QR codes, personal names, paths or chat content.
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きた事 / What happened
+      description: 何をして、どうなったか。本当はどうなってほしかったか。 / What you did, what happened, what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 起こし方 / Steps to reproduce
+      placeholder: |
+        1.
+        2.
+  - type: dropdown
+    id: part
+    attributes:
+      label: どこで / Where
+      multiple: true
+      options:
+        - PC のサーバー / PC server
+        - PC 版 / Desktop app
+        - スマホ / Android app
+        - インストーラー / Installer
+        - 分からない / Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: AI の種類 / Which AI
+      multiple: true
+      options:
+        - Claude Code
+        - Codex
+        - Antigravity
+        - ほか / Other
+        - 関係ない / Not related
+  - type: input
+    id: versions
+    attributes:
+      label: 版 / Versions
+      description: Wa-Ai・Windows・Android の版 / Wa-Ai, Windows and Android versions
+    validations:
+      required: true
+  - type: input
+    id: network
+    attributes:
+      label: つなぎ方 / Connection
+      description: 同じ Wi-Fi・Tailscale・USB・Bluetooth / Same Wi-Fi, Tailscale, USB, Bluetooth
+  - type: textarea
+    id: log
+    attributes:
+      label: 記録 / Log
+      description: "%USERPROFILE%\\.waai\\pc-remote.log の関係する部分（名前や場所を消して） / Relevant lines, with names and paths removed"
+      render: text
