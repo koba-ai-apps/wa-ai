@@ -731,7 +731,7 @@ fn enroll(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState) {
     });
 }
 
-fn about(ui: &mut egui::Ui, skin: &Skin, st: &UiState) {
+fn about(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState) {
     group(ui, skin, t("set.about"), |ui| {
         info_row(ui, skin, t("set.version"), &st.build_text());
         divider(ui, skin);
@@ -739,6 +739,16 @@ fn about(ui: &mut egui::Ui, skin: &Skin, st: &UiState) {
         divider(ui, skin);
         let path = st.settings_path_text();
         info_row(ui, skin, t("set.save_path"), &path);
+        if !st.crash_text.is_empty() {
+            divider(ui, skin);
+            let text = st.crash_text.clone();
+            block(ui, skin, |ui| {
+                label(ui, skin, t("set.crash"));
+                hint(ui, skin, t("set.crash_i"));
+                hint(ui, skin, &text);
+                super::copy::labeled(ui, skin, st, egui::Id::new("crash-copy"), t("set.crash_copy"), &text);
+            });
+        }
     });
 }
 

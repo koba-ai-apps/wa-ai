@@ -20,6 +20,7 @@
 //! - `consts`: 組みの種類（自分用／公開）で変わる値（トーストの名前・単一起動の名前・置き場）を1か所に集めた物
 //! - `bridge`: 画面と core（サーバーとの通信）をつなぐ所（Claude が書く・画面側は触らない）
 //! - `rawkeys`: 画面共有の直接入力（低水準キーボードフックで拾った物理キーをそのまま相手へ送る・落ちた道はウィンドウの手続き）
+//! - `crash`: 落ちた記録（PC の中だけ・場所と版だけ・設定の「アプリ情報」に出す）
 //! - `bad_file`: 上の保存ファイルが壊れていて読めない時に、隣の `.bad` へ写しを残してから読む
 //! - `hidden_drive`: ウィンドウが見えない（最小化した）間もサーバーの処理を回すための決め
 //! - `pairing`: 「はじめに」の画面と設定の「連携」の裏の仕事（この PC とつなぐ・スマホの QR・選んだ PC・様子の確かめ）
@@ -29,6 +30,7 @@ pub mod autostart;
 pub mod bad_file;
 pub mod bridge;
 pub mod consts;
+pub mod crash;
 pub mod draft_store;
 pub mod dwm;
 pub mod enroll;

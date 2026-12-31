@@ -14944,6 +14944,35 @@ fn the_first_screen_and_the_settings_links_fit_the_narrowest_window_in_every_loo
     i18n::set_pref(Pref::Ja);
 }
 
+/// 落ちた記録（アプリ情報）: 有る時だけ出て、どの見た目・言葉・一番狭いウィンドウでもはみ出さず、写せる。
+#[test]
+fn the_crash_record_shows_only_when_there_is_one_and_fits_the_narrowest_window() {
+    i18n::isolate_thread();
+    let size = [640.0, 420.0];
+    let record = "2026-12-31 10:20:30 UTC WAAI-VERSION 1.0.17 public 0123456 2026-12-31T00:00:00Z | egui-0.32.0/src/containers/scroll_area.rs:1234:56";
+    for (skin, dark) in PAIR_LOOKS {
+        for lang in [Pref::Ja, Pref::En] {
+            let what = format!("{skin:?} dark={dark} {lang:?}");
+            let mut h = harness(WORKING, size);
+            h.state_mut().ui.skin = skin.clone();
+            h.state_mut().ui.dark = dark;
+            h.state_mut().ui.lang_pref = lang;
+            h.state_mut().ui.settings_open = true;
+            h.run();
+            assert_eq!(count(&h, i18n::t("set.crash")), 0, "{what}: 無ければ出さない");
+            h.state_mut().ui.crash_text = [record, record].join("\n");
+            h.run();
+            h.get_by_label(i18n::t("set.crash_copy")).scroll_to_me();
+            h.run();
+            nothing_sticks_out(&h, size[0], &what);
+            h.get_by_label(i18n::t("set.crash_copy")).click();
+            h.run();
+            assert!(count(&h, i18n::t("copy.copied")) >= 1, "{what}: 写した");
+        }
+    }
+    i18n::set_pref(Pref::Ja);
+}
+
 #[test]
 fn the_first_screen_works_with_the_keyboard_alone() {
     let mut h = welcome_harness(ui::SkinId::Washi, false, Pref::Ja, [640.0, 420.0], pair_status(true, false, false));

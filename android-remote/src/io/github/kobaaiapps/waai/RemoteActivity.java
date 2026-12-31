@@ -7728,7 +7728,7 @@ public final class RemoteActivity extends Activity {
             opts.add(r.options.get(i));
             notes.add(r.note(i));
         }
-        return new AskCard.Ask(io.github.kobaaiapps.waai.core.AskKey.ask(it.lid, r.question, opts), r.question, opts, notes, r.other);   // 鍵は会話＋問い文＋選択肢だけ（出した時刻・題・要約等で揺れても作り直さない）
+        return new AskCard.Ask(r.id, io.github.kobaaiapps.waai.core.AskKey.ask(it.lid, r.question, opts), r.question, opts, notes, r.other);   // 鍵は会話＋問い文＋選択肢だけ（出した時刻・題・要約等で揺れても作り直さない）
     }
 
     /** 答える直前の照らし: カードに出した質問（鍵と注釈）が今のカードと同じなら今のカード・違えば知らせて出し直す（null）。 */
@@ -7738,7 +7738,7 @@ public final class RemoteActivity extends Activity {
         Reply r = convAskReply(it);
         if (r == null || it == null) return null;
         AskCard.Ask now = askOf(it, r);
-        if (shown != null && now.key.equals(shown.key) && now.content.equals(shown.content)) return r;
+        if (shown != null && now.id == shown.id && now.key.equals(shown.key) && now.content.equals(shown.content)) return r;
         convNote(Msg.t("ra.card_content"));
         drawConv();
         return null;
@@ -19991,6 +19991,24 @@ public final class RemoteActivity extends Activity {
             settingRow(c4, Msg.t("set.app_auto"), toggle("upAuto", true), 0);
             info(Msg.t(UpdateWay.GITHUB.equals(way) ? "set.app_auto_i_net" : "set.app_auto_i"));
         }
+        final String crash = io.github.kobaaiapps.waai.core.CrashLog.read(new java.io.File(getFilesDir(), "crash.txt"));
+        if (crash.isEmpty()) return;
+        LinearLayout cc = card(pg, Msg.t("set.crash"));
+        TextView ci = text(Msg.t("set.crash_i"), Style.T_SMALL, p.muted);
+        ci.setPadding(dp(2), dp(4), dp(2), dp(6));
+        cc.addView(ci);
+        TextView ct = text(crash, Style.T_SMALL, p.fg);
+        ct.setPadding(dp(2), dp(2), dp(2), dp(6));
+        cc.addView(ct);
+        final Button copy = setSmallButton(Msg.t("set.crash_copy"));
+        copy.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            touched();
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm == null) return;
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("Wa-Ai", crash));
+            copy.setText(Msg.t("set.crash_copied"));
+        } });
+        cc.addView(copy, new LinearLayout.LayoutParams(-1, dp(48)));
     }
 
     /** apk に入れた許諾の全文（core/Licenses）。全文は「全文を表示」を押した時に読む。 */

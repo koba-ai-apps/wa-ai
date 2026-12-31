@@ -15,6 +15,7 @@ public final class AskGuard {
 
     private String key;
     private long shownAt = -1, keyAt = -1, tapAt = -1;
+    private long card = -1;   // 今出しているカードの番号（質問）
     private long pressAt = -1;   // ボタンを押し始めた時刻（-1＝指でない押し・まだ）
 
     /** ボタンを押し始めた（指が触れた）。 */
@@ -40,6 +41,16 @@ public final class AskGuard {
             shownAt = now;
             tapAt = -1;
         }
+    }
+
+    /**
+     * 質問のカードの番号（{@link #shown} の後に呼ぶ）。文と選択肢が同じ質問が続けて届くと鍵は同じでも番号が替わる＝別の質問なので、出た時と同じに数え直す
+     * （書きかけの字や畳みは残す＝同じ問いの出し直しでも番号は替わりうる）。
+     */
+    public void card(long id, long now) {
+        if (id == card) return;
+        card = id;
+        swapped(now);
     }
 
     /** 同じカードの中でボタンが入れ替わった（同じ場所が別のボタンになる）＝出た時と同じに数え直す。 */

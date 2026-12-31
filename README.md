@@ -21,7 +21,6 @@ PC で動かしている AI のコーディング支援ツールを、**スマ�
 ![PC 版の画面。左に会話の一覧、右の Claude の会話で git push の許可を待っていて、「拒否」と「許可」のボタンがある](docs/img/pc-waiting-ja.webp)
 
 *PC 版の画面（中身は見本の会話です）。AI が許可を待っています。*
-<!-- 写しに出さない: 画面の写真をここに 1 スマホと PC 版を並べた全体の写真 -->
 
 ### できる事
 - 会話の一覧を見る・続きを送る・新しい会話を始める
@@ -32,7 +31,6 @@ PC で動かしている AI のコーディング支援ツールを、**スマ�
 
 AI ごとに、できる事に差があります。できない時は画面にその理由が出る作りです。
 
-<!-- 写しに出さない: 画面の写真をここに 2 スマホの会話と、許可の確認のカード -->
 
 ### 必要な物
 | 物 | 条件 |
@@ -86,8 +84,6 @@ PC 版の「ほかの PC をつなぐ」は、SSH で入れる PC が対象で�
 </p>
 
 *連携すると、会話の様子が見られます。左は Codex が作業中、右は Antigravity が終わった会話です（中身は見本です）。*
-<!-- 写しに出さない: 画面の写真をここに 4 PC 版の「はじめに」の画面 -->
-<!-- 写しに出さない: 画面の写真をここに 5 スマホの「QR で連携」の画面（QR コードは写さない・ぼかす） -->
 
 ### ターミナルで始めた Claude の会話の許可も出す
 Wa-Ai から始めた会話の許可は、そのままスマホと PC 版に出ます。ターミナルなどで始めた Claude の会話の許可や質問も出したい時は、PC の PowerShell で次を 1 回だけ実行します。
@@ -132,8 +128,6 @@ Tailscale をサーバーより**後から**入れた時は、サーバーのイ
 - 相手の画面の解像度を自動で合わせる
 - PC 版で自分の PC の画面を映す
 
-<!-- 写しに出さない: 画面の写真をここに 6 PC 版の「リモート」の窓 -->
-<!-- 写しに出さない: 画面の写真をここに 7 スマホの画面共有 -->
 
 ### 「Windows によって PC が保護されました」が出る訳
 このソフトのインストーラーには**コード署名（発行元を証明する電子署名）がありません**。そのため、Windows の SmartScreen が警告を出します。
@@ -151,7 +145,6 @@ Tailscale をサーバーより**後から**入れた時は、サーバーのイ
 
 sha256 の一致で分かるのは「公開した物と同じファイルである」事だけです。安全を保証する物ではありません。
 
-<!-- 写しに出さない: 画面の写真をここに 8 SmartScreen の警告と「詳細情報」の場所 -->
 
 ### 分からない時は、AI に手伝ってもらう
 Wa-Ai を使う PC には、AI のソフトが入っています。下の文をそのまま貼ると、手順を 1 手ずつ案内してもらえます。最後の（ここに書く）は、自分の言葉に書き替えます。AI は間違える事があります。
@@ -213,7 +206,7 @@ PC のサーバーと PC 版は、新しいインストーラーを [Releases](h
 - 人が画面の前にいない状態での自動の送信は、規約で制限される場合があります。大量の送信や無人の運転には使わないでください。
 
 ### 不具合の報告・要望
-[Issues](https://github.com/koba-ai-apps/wa-ai/issues) で受け付けます。プルリクエスト（直しの提案）は、今は受け付けていません。**守りの穴は Issue に書かず、[SECURITY.md](SECURITY.md) の方法で知らせてください。**
+[Issues](https://github.com/koba-ai-apps/wa-ai/issues) で受け付けます。プルリクエスト（直しの提案）は、今は受け付けていません。アプリが落ちた時は、設定の「アプリ情報」に出る「前回の異常終了」をコピーして貼ってください（自動では送りません）。**守りの穴は Issue に書かず、[SECURITY.md](SECURITY.md) の方法で知らせてください。**
 
 ### 作る人向け・ライセンス
 組み方と試験は [CONTRIBUTING.md](CONTRIBUTING.md) にあります。ライセンスは MIT（[LICENSE](LICENSE)）です。使っている他の部品は [NOTICE.md](NOTICE.md)・`THIRD_PARTY_NOTICES.md`・`licenses/` にあります。
@@ -239,7 +232,6 @@ Website: <https://koba-ai-apps.github.io/wa-ai/> · Features and settings: [Wiki
 ![Desktop app: chat list on the left, a Claude chat on the right waiting for permission to run git push, with Deny and Allow buttons](docs/img/pc-waiting-en.webp)
 
 *The desktop app, showing sample chats. The AI is waiting for your permission.*
-<!-- 写しに出さない: 画面の写真をここに（英語）1 スマホと PC 版を並べた全体の写真 -->
 
 ### What you can do
 - Browse chats, send follow-ups, start new chats
@@ -361,7 +353,7 @@ Behaviour and settings may change without notice and there are bugs. **The autho
 Wa-Ai only **starts the AI tools you installed and signed in to yourself**. It does not collect, store or send your login keys to the author (it does check expiry dates locally; see [PRIVACY.md](PRIVACY.md)). **You are responsible for following each vendor's terms.** Terms may restrict automated or unattended use; do not use Wa-Ai for bulk or unattended sending.
 
 ### Bugs and requests
-Use [Issues](https://github.com/koba-ai-apps/wa-ai/issues). Pull requests are not accepted for now. **Report vulnerabilities privately** as described in [SECURITY.md](SECURITY.md).
+Use [Issues](https://github.com/koba-ai-apps/wa-ai/issues). Pull requests are not accepted for now. If the app crashed, copy “Last crashes” from Settings → About and paste it (it is never sent automatically). **Report vulnerabilities privately** as described in [SECURITY.md](SECURITY.md).
 
 ### Developers and license
 Build and test notes: [CONTRIBUTING.md](CONTRIBUTING.md). MIT license. Third-party components: [NOTICE.md](NOTICE.md), `THIRD_PARTY_NOTICES.md`, `licenses/`. Most comments and some screen text in the source are in Japanese.

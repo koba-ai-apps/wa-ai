@@ -52,9 +52,9 @@
 | 場所 | 残る物 |
 |---|---|
 | PC: `%USERPROFILE%\.waai`（サーバー） | 連携の鍵と証明書、設定、記録（ログ）、預かって送る前の文、質問や許可の情報、会話の整理（プロジェクト・名前・アーカイブ）、スマホから送った要望、連携した端末がつないだ事のあるネットワーク（住所の頭。初めての接続を通知するため） |
-| PC: `%USERPROFILE%\.waai`（PC 版） | 設定、登録（鍵は暗号化）、**書きかけの文**、**「後で送る」の文**、既読の位置、画面の並び、追加した書体や見た目 |
+| PC: `%USERPROFILE%\.waai`（PC 版） | 設定、登録（鍵は暗号化）、**書きかけの文**、**「後で送る」の文**、異常終了の記録（時刻・版・落ちた場所だけ）、既読の位置、画面の並び、追加した書体や見た目 |
 | PC: そのほか | 添付して送ったファイル、各 AI ツールの会話の記録 |
-| スマホ | 接続先と鍵、設定、書きかけの文、既読の位置、受け取ったファイルの一時保存、「ダウンロード」の `Wa-Ai` フォルダに保存したファイル |
+| スマホ | 接続先と鍵、設定、書きかけの文、異常終了の記録（時刻・版・機種・落ちた場所だけ）、既読の位置、受け取ったファイルの一時保存、「ダウンロード」の `Wa-Ai` フォルダに保存したファイル |
 
 画面共有の画像は、表示するために使い、Wa-Ai はファイルに保存しない作りです。
 消し方は [README](README.md) を見てください。
@@ -103,9 +103,9 @@ Wa-Ai reads the chat records that AI tools keep on your PC and sends them to you
 
 ### What stays on your devices
 - **PC, `%USERPROFILE%\.waai` (server)**: keys and certificate, settings, logs, messages held for later delivery, question and permission data, chat organisation, feedback sent from the phone, and the networks each linked device has connected from (address prefix, used to notify you about a new one).
-- **PC, same folder (desktop app)**: settings, connections (keys encrypted), **unsent drafts**, **"send later" messages**, read positions, layout, added fonts and themes.
+- **PC, same folder (desktop app)**: settings, connections (keys encrypted), **unsent drafts**, **"send later" messages**, crash records (time, version and code location only), read positions, layout, added fonts and themes.
 - **PC, elsewhere**: files you attached, and each AI tool's own records.
-- **Phone**: connections and keys, settings, drafts, read positions, temporary copies of received files, files saved to `Download/Wa-Ai`.
+- **Phone**: connections and keys, settings, drafts, crash records (time, version, model and code location only), read positions, temporary copies of received files, files saved to `Download/Wa-Ai`.
 
 Screen-sharing images are used for display and are not designed to be saved to files.
 

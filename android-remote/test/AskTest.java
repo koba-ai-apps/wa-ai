@@ -398,6 +398,17 @@ public class AskTest {
         AskGuard a = new AskGuard();
         a.shown("k", 1000);
         ok(a.armed(1000 + A), "出てから待てば押せる");
+        AskGuard q = new AskGuard();   // 文と選択肢が同じ質問が続けて来た（鍵は同じ・番号だけ替わる）
+        q.shown("a", 1000);
+        q.card(7, 1000);
+        q.shown("a", 5000);
+        q.card(7, 5000);
+        ok(q.armed(5000), "同じ番号の描き直しでは数え直さない");
+        q.down(5050);
+        q.shown("a", 5100);
+        q.card(8, 5100);
+        ok(!q.tap(5200), "番号が替わる前に押し始めた指は次の質問に効かない");
+        ok(!q.armed(5599) && q.armed(5600), "番号が替われば 0.5 秒を数え直す");
         a.swapped(3000);
         ok(!a.armed(3000 + A - 1), "ボタンが入れ替わった直後は押せない");
         ok(a.armed(3000 + A), "待てば押せる");

@@ -44,6 +44,9 @@ fn main() -> eframe::Result<()> {
         }
         return Ok(());
     };
+    if let Some(dir) = app::consts::data_dir() {
+        app::crash::install(dir);
+    }
     // 2つ目の `--remote` を受ける鈴（起動の途中に鳴らされても取りこぼさないよう、先に作る）
     let bell = bridge::single::Bell::create(&bridge::single::bell_name(bridge::single::MUTEX_NAME));
     // 端末の言葉（Windows の表示言語）を教える（設定の「言葉」が「端末に合わせる」の時の元・設定は UiState が読んで全体の旗へ入れる）
@@ -150,6 +153,7 @@ impl TemotoApp {
         let mut ui_state = ui::UiState::new(None);
         ui_state.attach_settings();
         ui_state.set_build_full();
+        ui_state.crash_text = app::consts::data_dir().map(|d| app::crash::read(&d)).unwrap_or_default();
         ui_state.set_screen_wake_flag(screen_wake);
         // 画面共有の直接入力（低水準キーボードフックは操作している間だけ付ける）
         ui_state.set_raw_keys(app::rawkeys::RawKeys::system(wake.clone()));

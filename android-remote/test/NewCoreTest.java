@@ -1753,7 +1753,7 @@ public class NewCoreTest {
         }), 1000, 2000), "試し: TLS を握って合言葉まで読めた＝届いた");
         ok(!Link.reach(Link.tls("127.0.0.1", port, new Link.Pin() {
             public String pin() {
-                return TEST_PIN.replace('5', '6');
+                return (TEST_PIN.charAt(0) == '0' ? '1' : '0') + TEST_PIN.substring(1);   // 必ず違う値（決まった字の置き換えだと、その字の無い証明書で同じ値のままになる）
             }
         }), 1000, 2000), "試し: 証明書の値が違えば届かない（上がって 5 秒止まらない）");
     }

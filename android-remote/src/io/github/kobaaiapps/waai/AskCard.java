@@ -71,11 +71,14 @@ final class AskCard {
     /** 質問のカードの中身。 */
     static final class Ask {
         final String key, content, question;
+        /** カードの番号（文と選択肢が同じ別の質問を見分ける・答える直前にも照らす）。 */
+        final long id;
         final List<String> options, notes;
         /** ボタンの外の自分の言葉も答えに受ける問い（サーバーの rother）＝「その他」の欄を出す。 */
         final boolean other;
 
-        Ask(String key, String question, List<String> options, List<String> notes, boolean other) {
+        Ask(long id, String key, String question, List<String> options, List<String> notes, boolean other) {
+            this.id = id;
             this.key = key;
             this.content = AskKey.askContent(notes, other);
             this.question = question;
@@ -184,6 +187,7 @@ final class AskCard {
         long alwaysArm;     // 1 回目を押した時刻（uptime・0＝押していない）
         boolean noteOpen;   // 拒否の一言の欄を開いている（その問いの間・作り直しても残す）
         String noteChoice = "n";   // 開いた拒否のボタンの種類（n・reject_once）
+        long sentId = -1;          // 「その他」の字を送った質問の番号（次の質問へ同じ字を残さない）
         String noteText = "";      // 打っている一言（作り直しても残す）
 
         Slot(boolean isPerm) {
@@ -270,16 +274,26 @@ final class AskCard {
     private boolean fill(Slot s, String key, String content, Perm perm, Ask ask, long now) {
         boolean same = key == null ? s.key == null : key.equals(s.key);
         s.guard.shown(key, now);
-        if (same && key != null && !content.equals(s.content)) {
+        if (ask != null) s.guard.card(ask.id, now);
+        boolean next = same && ask != null && ask.id != s.ask.id && s.sentId == s.ask.id;   // 自分の言葉で答えた後の、文と選択肢が同じ次の質問
+        if (next) {
+            s.noteOpen = false;
+            s.noteText = "";
+        }
+        if (same && key != null && (next || !content.equals(s.content))) {
             // 同じ問いで見た目の中身だけ替わった（注釈・ボタンの並び）＝作り直すが、畳み・一言の字・守りは引き継ぐ
             s.gate.reset();
+            if (s.full != null) s.full.dismiss();   // 全文のウィンドウのボタンは作り直さない＝古い並びを残さず閉じる
             s.content = content;
             s.perm = perm;
             s.ask = ask;
             build(s);
             return true;
         }
-        if (same) return false;
+        if (same) {
+            s.ask = ask;   // 番号だけ替わった質問＝押した時に今のカードへ答える
+            return false;
+        }
         s.key = key;
         s.content = content;
         s.laterKey = null;
@@ -697,7 +711,7 @@ final class AskCard {
                 public void onClick(View v) {
                     if (!tap(s, "質問の選択肢 " + (n + 1))) return;
                     host.touched();
-                    host.pickOption(a, n);
+                    host.pickOption(s.ask, n);
                 }
             });
             watch(b, s);
@@ -801,6 +815,7 @@ final class AskCard {
         if (t.isEmpty()) return;
         host.touched();
         host.hideKeyboard();
+        s.sentId = s.ask.id;
         host.pickOther(s.ask, t);
     }
 

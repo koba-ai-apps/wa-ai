@@ -10776,6 +10776,10 @@ class VClient(Client):
                 self.keeps.append((int(p[1]), int(p[2]), p[6]))
                 self.order.append(("keep", int(p[1])))
                 continue
+            if body == "released":   # ほかの端末が切れた知らせ（Client と同じ・返事より先に来ることがある＝以前に 1 回落ちた）
+                assert pr.sign_reply(self.key, self.nonce, body) == mac, r
+                self.released = getattr(self, "released", 0) + 1
+                continue
             if body.startswith(("caps ", "addrs ", "frame ", "tapped ", "choices ", "answer ", "lat ", "peers ", "zoom ", "mates ")):   # peers・zoom も
                 assert pr.sign_reply(self.key, self.nonce, body) == mac, r
                 if body.startswith("caps "):

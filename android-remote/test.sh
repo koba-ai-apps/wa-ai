@@ -20,7 +20,7 @@ bash "$here/test/defaults-check.sh"
     "$here/test/FoldTest.java" "$here/test/PhoneAuditTest.java" "$here/test/CtrlTest.java" "$here/test/SettingsKeepTest.java" \
     "$here/test/ToolRunTest.java" "$here/test/WordsTest.java" "$here/test/ComposerGateTest.java" "$here/test/CopyTest.java" "$here/test/JumpTest.java" "$here/test/MkdirTest.java" "$here/test/CapTest.java" "$here/test/CanTest.java" "$here/test/FwdTest.java" "$here/test/SugTest.java" "$here/test/ProjTest.java" "$here/test/OfflineTest.java" "$here/test/HandoffTest.java" "$here/test/ConvTabsTest.java" "$here/test/ArchTest.java" "$here/test/UsageBarTest.java" "$here/test/GroupCardTest.java" "$here/test/MsgTest.java" "$here/test/TextScaleTest.java" \
     "$here/../android-common/update/src/io/github/kobaaiapps/update/Update.java" "$here/../android-common/update/test/UpdateTest.java" "$here/test/DefaultsTest.java" \
-    "$here/../android-common/update/src/io/github/kobaaiapps/update/Release.java" "$here/../android-common/update/test/ReleaseTest.java" "$here/test/OwnNetTest.java" "$here/test/UpdateWayTest.java" "$here/test/CtxRingTest.java" "$here/test/FirstRunTest.java" "$here/test/HeaderFitTest.java" "$here/test/MenuFitTest.java" "$here/test/OrderTest.java" "$here/test/CoalesceTest.java" "$here/test/CardWiringTest.java" "$here/test/RowFitTest.java" \
+    "$here/../android-common/update/src/io/github/kobaaiapps/update/Release.java" "$here/../android-common/update/test/ReleaseTest.java" "$here/test/OwnNetTest.java" "$here/test/UpdateWayTest.java" "$here/test/CtxRingTest.java" "$here/test/FirstRunTest.java" "$here/test/HeaderFitTest.java" "$here/test/MenuFitTest.java" "$here/test/OrderTest.java" "$here/test/CoalesceTest.java" "$here/test/CardWiringTest.java" "$here/test/CrashLogTest.java" "$here/test/RowFitTest.java" \
     "$here/../android-common/style/src/io/github/kobaaiapps/style/Tokens.java" "$here/../android-common/style/test/TokensTest.java" \
     "$here/../android-common/style/src/io/github/kobaaiapps/style/Kit.java" "$here/../android-common/style/test/KitTest.java"
 "$JAVA_HOME/bin/java" -cp "$out" CoreTest
@@ -80,7 +80,8 @@ bash "$here/test/defaults-check.sh"
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" MenuFitTest   # メニューを使える高さに枠ごと収める
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" OrderTest   # 画面の並び
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" CoalesceTest "$here/src/io/github/kobaaiapps/waai/RemoteActivity.java"   # 待ちの印が残らない（字の太さ）
-"$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" CardWiringTest "$here/src/io/github/kobaaiapps/waai/AskCard.java" "$here/src/io/github/kobaaiapps/waai/RemoteActivity.java" "$here/src/io/github/kobaaiapps/waai/RemoteService.java"   # カードの守りが画面につながっている
+"$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" CrashLogTest "$here/src/io/github/kobaaiapps/waai/App.java" "$here/src/io/github/kobaaiapps/waai/RemoteActivity.java" "$here/AndroidManifest.xml.in"   # 落ちた記録（例外の文は残さない・3 回分）
+"$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" CardWiringTest "$here/src/io/github/kobaaiapps/waai/AskCard.java" "$here/src/io/github/kobaaiapps/waai/RemoteActivity.java" "$here/src/io/github/kobaaiapps/waai/RemoteService.java" "$here/../android-common/update/src/io/github/kobaaiapps/update/Fetch.java" "$here/build.sh"   # カードの守りが画面につながっている
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" RowFitTest   # 横 1 行の見出しを枠に収める
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" DefaultsTest "$here/.."   # 私たちの組み方の既定が前の決め打ち（Addrs.place・QrPair の網・Find.OURS・Update.HOSTS・アプリ ID）と同じ答え（本物の住所の期待は tact-private/golden.properties から・自分用のビルドで無ければ落ちる）
 # 公開の組み方（空の既定）で同じ core を組んで回す＝網の決めが無くても壊れず（私用の網へ広がる・探さない・読む先なし）・別のアプリ ID

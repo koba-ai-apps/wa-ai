@@ -18,7 +18,8 @@ DLLS = {
     "python3*.dll": "Python", "*.pyd": "Python", "libcrypto-3*.dll": "Python", "libssl-3*.dll": "Python", "libffi-*.dll": "Python",
     "zlib1.dll": "Python", "vcruntime140*.dll": "Python",   # vcruntime は Python の LICENSE の Microsoft Distributable Code の節
     "sqlite3.dll": "Python",   # SQLite はパブリックドメイン
-    "tcl86t.dll": "TclTk", "tk86t.dll": "TclTk",
+    "tcl86t.dll": "TclTk", "tk86t.dll": "TclTk", "tcl9*.dll": "TclTk",
+    "libtommath.dll": "TclTk",   # Tcl 9 の大きい数の計算。パブリックドメイン（The LibTom license）
     "api-ms-win-*.dll": "Python", "ucrtbase.dll": "Python",
 }
 # Python の LICENSE に入らない部品の節がある「取り込んだ部品の許諾」の頁（Doc/html/license.html）に、必ず在るはずの見出し
@@ -49,6 +50,24 @@ def dist_file(name, pattern):
     raise OSError("%s の許諾のファイル（%s）が無い" % (name, pattern))
 
 
+def tcltk(base):
+    """Tcl/Tk の許諾の全文。8.6 は Python の tcl フォルダ・9 は DLL の中（zipfs）にある。"""
+    old = os.path.join(base, "tcl", "tk8.6", "license.terms")
+    if os.path.isfile(old) or base != sys.base_prefix:
+        return read(old)
+    import tkinter
+    got = []
+    for dll in ("tcl90.dll", "tcl9tk90.dll"):
+        try:
+            tcl = tkinter.Tcl()
+            tcl.call("zipfs", "mount", os.path.join(base, "DLLs", dll).replace("\\", "/"), "lic-" + dll)
+            root = tcl.eval("lindex [glob //zipfs:/lic-%s/*_library/license.terms] 0" % dll)
+            got.append(tcl.eval("set f [open {%s}]; set d [read $f]; close $f; set d" % root))
+        except tkinter.TclError as e:
+            raise OSError("%s の許諾を読めない（%s）" % (dll, e)) from None
+    return "\n\n".join("%s\n\n%s" % x for x in zip(("Tcl", "Tk"), got))
+
+
 def texts(base=None):
     """→ {書く名前: 本文}。無い物があれば OSError。"""
     base = base or sys.base_prefix
@@ -59,7 +78,7 @@ def texts(base=None):
     return {
         "Python-LICENSE.txt": read(os.path.join(base, "LICENSE.txt")),
         "Python-incorporated-software.txt": page,
-        "Tcl-Tk-license.terms.txt": read(os.path.join(base, "tcl", "tk8.6", "license.terms")),
+        "Tcl-Tk-license.terms.txt": tcltk(base),
         "Pillow-LICENSE.txt": read(dist_file("pillow", "pillow-*.dist-info/licenses/license")),
         "PyInstaller-COPYING.txt": read(dist_file("pyinstaller", "pyinstaller-*.dist-info/*copying.txt")),
     }

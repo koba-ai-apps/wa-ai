@@ -140,7 +140,8 @@ echo "== 5/6 zipalign"
 "$bt/zipalign" -f -p 4 "$out/unsigned.apk" "$out/aligned.apk"
 
 echo "== 6/6 apksigner"
-"$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass "pass:$KEY_PASS" --ks-key-alias "$KEY_ALIAS" \
+# 合言葉は環境で渡す（引数だと、動いているプロセスの一覧から読める）
+WAAI_SIGN_PASS="$KEY_PASS" "$APKSIGNER" sign --ks "$KEYSTORE" --ks-pass env:WAAI_SIGN_PASS --ks-key-alias "$KEY_ALIAS" \
     --min-sdk-version "$MIN_SDK" --out "$out/remote.apk" "$out/aligned.apk"
 "$APKSIGNER" verify "$out/remote.apk"
 rm -f "$out/unsigned.apk" "$out/aligned.apk" "$out/remote.apk.idsig"

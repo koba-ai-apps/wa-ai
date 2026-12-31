@@ -485,6 +485,8 @@ pub struct UiState {
     pub(crate) build_label: String,
     /// 本物の起動: 設定の「バージョン」に、版・組んだ日時・git の番号まで出す（言葉を替えたらすぐ替わるよう、出す時に組む）。
     pub(crate) build_full: bool,
+    /// 前に落ちた記録（無ければ空＝何も出さない・「アプリ情報」）。
+    pub crash_text: String,
     /// 入力欄で送るキー（`input.rs` が読む）。Ctrl+Enter の時は Enter が改行・Enter の時は Enter で送り Shift+Enter が改行。
     /// どちらの設定でも Ctrl+Enter と送信ボタンでは送れる。
     pub send_key: SendKey,
@@ -739,6 +741,7 @@ impl UiState {
             side_fits: false,
             build_label: env!("CARGO_PKG_VERSION").to_owned(),
             build_full: false,
+            crash_text: String::new(),
             send_key: SendKey::default(),
             input_edit_id: None,
             notify: true,

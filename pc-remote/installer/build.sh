@@ -35,7 +35,10 @@ case "$ver" in [0-9]*.[0-9]*) ;; *) echo "pc_remote.py の VERSION を読めま�
 echo "版 $ver"
 
 # 1
-if [ ! -x "$B/venv/Scripts/python.exe" ]; then "$PY" -m venv "$B/venv"; fi
+pyv() { "$1" -c 'import sys; print(sys.version)' 2>/dev/null | tr -d '\r'; }
+# Python を替えたら作り直す（前の venv を使い回すと、古い Python のまま固まる）
+if [ "$(pyv "$B/venv/Scripts/python.exe")" != "$(pyv "$PY")" ]; then "$PY" -m venv --clear "$B/venv" || exit 1; fi
+echo "Python $("$B/venv/Scripts/python.exe" -V | tr -d '\r')"
 "$B/venv/Scripts/python.exe" -m pip install -q --disable-pip-version-check --require-hashes --only-binary=:all: \
   -r "$(cygpath -w "$here/requirements-build.txt")"
 
