@@ -10689,6 +10689,73 @@ fn the_manual_grouping_shows_merged_names_empty_projects_and_unclassified_last_a
     rm_settings(&path);
 }
 
+/// 見出しをそのまま引いて並べ替え（「≡」は無い）。押すだけ・少し揺れただけ・ボタンの上からでは動かず、押せば今まで通り畳む。
+#[test]
+fn a_project_heading_is_dragged_as_it_is_to_reorder_and_a_plain_click_still_folds_it() {
+    i18n::isolate_thread();
+    for skin in [ui::SkinId::Washi, ui::SkinId::FlatWarm, ui::SkinId::RetroWindow, ui::SkinId::ClassicRetro] {
+        for (lang, none) in [(Pref::Ja, "未分類（15）"), (Pref::En, "Unsorted (15)")] {
+            for w in [700.0, 1500.0] {
+                let what = format!("{skin:?} {lang:?} {w}");
+                let s2 = skin.clone();
+                let mut h = harness_init(WORKING, [w, 1400.0], 0.05, move |m, u| {
+                    with_projects(m, u);
+                    for p in m.projects.values_mut() {
+                        p.can_order = true;
+                    }
+                    u.skin = s2;
+                    u.lang_pref = lang;
+                });
+                h.run();
+                let (koto, musubi) = if lang == Pref::Ja { ("Koto（4）", "むす日（1）") } else { ("Koto (4)", "むす日 (1)") };
+                let at = |h: &Harness<'_, State>, l: &str| h.get_by_label(l).rect();
+                let (a, b) = (at(&h, musubi), at(&h, koto));
+                let from = egui::pos2(a.left() + 30.0, a.center().y);
+                // むす日の見出しから次の群（未分類）までの高さ＝畳むと縮む
+                let gap = |h: &Harness<'_, State>| at(h, none).top() - at(h, musubi).top();
+                let open = gap(&h);
+                // 押した時に少し揺れた: 並びは変わらず、今まで通り畳む
+                drag_between(&mut h, from, from + egui::vec2(0.0, 3.0));
+                assert!(!h.state().log.iter().any(|x| matches!(x, Action::ProjOrder { .. })), "{what}: 揺れでは動かない");
+                assert!(gap(&h) < open - 10.0, "{what}: 押せば畳む");
+                h.get_by_label(musubi).click();
+                h.run();
+                assert!((gap(&h) - open).abs() < 1.0, "{what}: もう一度押せば開く");
+                // 「⋯」の上から引いても始まらない
+                let a = at(&h, musubi);
+                let dots = egui::pos2(a.right() - 12.0, a.center().y);
+                drag_between(&mut h, dots, egui::pos2(dots.x, b.top() + 2.0));
+                h.key_press(Key::Escape);
+                h.run();
+                assert!(!h.state().log.iter().any(|x| matches!(x, Action::ProjOrder { .. })), "{what}: ボタンの上からは動かない");
+                // 指で触って引くのは一覧のスクロール＝並べ替えない
+                let f = egui::pos2(a.left() + 30.0, a.center().y);
+                finger(&mut h, egui::TouchPhase::Start, f);
+                for k in 1..=4 {
+                    finger(&mut h, egui::TouchPhase::Move, f - egui::vec2(0.0, 10.0 * k as f32));
+                }
+                finger(&mut h, egui::TouchPhase::End, f - egui::vec2(0.0, 40.0));
+                h.run();
+                assert!(!h.state().log.iter().any(|x| matches!(x, Action::ProjOrder { .. })), "{what}: 指では動かない");
+                for _ in 0..30 {
+                    h.step(); // 指の操作の後、マウスに戻るまで待つ
+                }
+                h.input_mut().events.push(egui::Event::PointerMoved(f + egui::vec2(200.0, 0.0)));
+                h.run();
+                // 見出しを一番上へ
+                let a = at(&h, musubi);
+                let from = egui::pos2(a.left() + 30.0, a.center().y);
+                let top = at(&h, koto).top() + 2.0;
+                drag_between(&mut h, from, egui::pos2(from.x, top));
+                let sent: Vec<_> = h.state().log.iter().filter(|x| matches!(x, Action::ProjOrder { .. })).cloned().collect();
+                assert_eq!(sent, vec![Action::ProjOrder { pc_id: "bravo".into(), ver: 1, ids: vec!["b2".into(), "b1".into()] }], "{what}");
+                assert!((gap(&h) - open).abs() < 1.0, "{what}: 引いた後に畳まない");
+            }
+        }
+    }
+    i18n::set_pref(Pref::Ja);
+}
+
 #[test]
 fn the_list_menu_has_the_manual_choice_only_usable_with_projects_and_a_new_project_button_below() {
     // 古いサーバー（プロジェクトを持たない）: 灰色＋訳・選んでいても状態の分け方で見せる

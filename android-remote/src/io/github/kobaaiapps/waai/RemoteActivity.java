@@ -2343,12 +2343,8 @@ public final class RemoteActivity extends Activity {
         cvListScroll.setOnTouchListener(new View.OnTouchListener() {   // 触っている間は並べ替えない（指の下で行が動かない）
             public boolean onTouch(View v, MotionEvent e) {
                 int a = e.getActionMasked();
-                if (a == MotionEvent.ACTION_DOWN) cvListDown = true;
-                else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                    cvListDown = false;
-                    cvListTouchEnd = SystemClock.uptimeMillis() + 800;
-                    h.postDelayed(cvNoteEnd, 900);   // 並べ替えを止めていた分を追いつかせる（drawConv が描き直す）
-                }
+                if (a == MotionEvent.ACTION_DOWN) listTouched(true);
+                else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) listTouched(false);
                 return false;
             }
         });
@@ -5837,6 +5833,14 @@ public final class RemoteActivity extends Activity {
     private boolean cvListDown;
     private long cvListTouchEnd;
 
+    /** 一覧に指が触れた・離れた（見出しの長押しの並べ替えからも呼ぶ＝途中で描き直して見出しを消さない）。 */
+    private void listTouched(boolean on) {
+        cvListDown = on;
+        if (on) return;
+        cvListTouchEnd = SystemClock.uptimeMillis() + 800;
+        h.postDelayed(cvNoteEnd, 900);   // 並べ替えを止めていた分を追いつかせる（drawConv が描き直す）
+    }
+
     /** 指が一覧に触れている間と、離してから 0.8 秒（慣性で流している間）は並べ替えない。 */
     private boolean cvListTouching() {
         return cvListDown || SystemClock.uptimeMillis() < cvListTouchEnd;
@@ -5932,7 +5936,7 @@ public final class RemoteActivity extends Activity {
         sig.append(ConvSections.signature(entries));
         if (lview.effective(canMeta, projSnap.can).usesProj()) sig.append("/p").append(svc.projRev());   // プロジェクト・割り当てが替わったら描き直す
         sig.append("/po").append(projOrderOverride);   // 落とした直後の仮の並び（サーバーの答えが来るまで）
-        final boolean canSort = projSnap.can && svc.projoOk() && projSnap.moveTargets().size() > 1;   // 群の「≡」（caps に projo の PC だけ・pin は動かさない）
+        final boolean canSort = projSnap.can && svc.projoOk() && projSnap.moveTargets().size() > 1;   // 群の並べ替え（caps に projo の PC だけ・pin は動かさない）
         sig.append("/so").append(canSort);
         sig.append("/pc").append(projSnap.can).append("/pp").append(canProjPin);   // 長押し・「⋯」の出し方（proj・projpin の有無）
         if (lview.effective(canMeta).usesMeta()) sig.append("/m").append(svc.convMetas().ver());   // 会話の素性（sm）が届いた・消えたら描き直す（分け方・並べ順が使う時だけ）
@@ -6000,7 +6004,9 @@ public final class RemoteActivity extends Activity {
                     io.github.kobaaiapps.waai.core.GroupCard.workingDot(fold, secs),   // 畳んでいても動いている会話があれば小さな点
                     sortIdx >= 0 ? new ProjSortDrag(this, cvListScroll, projCards, projIds, sortIdx, new ProjSortDrag.Done() {
                         public void drop(List<String> ids) { projOrderDrop(ids); }
-                    }) : null),   // 「≡」を押して持ち上げて並べ替え
+
+                        public void touching(boolean on) { listTouched(on); }
+                    }) : null),   // 見出しの長押しで持ち上げて並べ替え
                     new LinearLayout.LayoutParams(-1, -2));
             prevRow = false;
             if (fold) continue;

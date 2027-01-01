@@ -39,7 +39,7 @@ pub(crate) struct ProjUi {
     armed: Option<String>,
     /// PC ごとに、画面が見た「プロジェクトを削除して会話をアーカイブ」の `stale` の回数（増えた時だけ、件数を出し直して聞き直す）。
     stale_seen: HashMap<String, u64>,
-    /// 「≡」で持ち上げている群の鍵（並べ替えのドラッグ中）。
+    /// 見出しを引いて持ち上げている群の鍵（並べ替えのドラッグ中）。
     order_drag: Option<String>,
     /// 今のコマで描いた群の縦の範囲（一覧が描く度に作り直す・`order_finish` が落とす位置を決める）。
     pub(super) spans: Vec<GroupSpan>,
@@ -246,25 +246,16 @@ fn open_geometry(ui: &egui::Ui, skin: &Skin, rect: egui::Rect) -> (std::sync::Ar
 }
 
 /// 見出しの右端に置く「開く」「⋯」が取る幅（点・名前を描く幅から引く）。ボタンの出ない群（未分類・プロジェクト別でない群）は 0。
-/// `grip`＝「≡」も出す群か（`grip_on`）。
-pub(super) fn heading_reserved(ui: &egui::Ui, skin: &Skin, g: &Group<'_>, rect: egui::Rect, grip: bool) -> f32 {
+pub(super) fn heading_reserved(ui: &egui::Ui, skin: &Skin, g: &Group<'_>, rect: egui::Rect) -> f32 {
     if !g.proj.as_ref().is_some_and(|p| !p.unclassified) {
         return 0.0;
     }
-    let (_, at) = open_geometry(ui, skin, rect);
-    let left = if grip { grip_rect(skin, rect, at).left() } else { at.left() };
-    rect.right() - left + skin.sp(4.0)
+    rect.right() - open_geometry(ui, skin, rect).1.left() + skin.sp(4.0)
 }
 
-/// 見出しの「≡」（並べ替えの持ち手）を出す群か: プロジェクト別の群（未分類を除く）で、群を持つ PC のどれかが手で並べ替えられる（サーバーが caps `projo`）・今つながっている。
-pub(super) fn grip_on(model: &Model, g: &Group<'_>) -> bool {
+/// 見出しを引いて並べ替えられる群か: プロジェクト別の群（未分類を除く）で、群を持つ PC のどれかが手で並べ替えられる（サーバーが caps `projo`）・今つながっている。
+pub(super) fn can_drag(model: &Model, g: &Group<'_>) -> bool {
     g.proj.as_ref().is_some_and(|p| !p.unclassified && !list_group::is_pin(&p.members) && p.members.iter().any(|m| m.live && model.projects.get(&m.pc_id).is_some_and(|pp| pp.can_order)))
-}
-
-/// 「≡」の押せる範囲（「開く」の左）。
-fn grip_rect(skin: &Skin, rect: egui::Rect, open_at: egui::Rect) -> egui::Rect {
-    let side = rect.height().clamp(20.0, 28.0);
-    egui::Rect::from_center_size(egui::pos2(open_at.left() - side / 2.0 - skin.sp(2.0), rect.center().y), egui::vec2(side, side))
 }
 
 /// 群 1 つの縦の範囲（並べ替えのドラッグで落とす位置を決める・描いた順に `ProjUi::spans` へ積む）。
@@ -281,19 +272,16 @@ pub(super) struct GroupSpan {
     pub sortable: bool,
 }
 
-/// 見出しの「≡」: 押して持ち上げ（ドラッグ）、落とす位置の線が出る。ここでは始めるだけ（落とす・線は `order_finish`）。
-pub(super) fn heading_grip(ui: &mut egui::Ui, skin: &Skin, model: &Model, st: &mut UiState, g: &Group<'_>, rect: egui::Rect) {
-    if !grip_on(model, g) {
+/// 見出しをそのままドラッグして並べ替え（「開く」「⋯」の左まで）: 押すだけなら今まで通り畳む・動かすと持ち上がり、落とす位置の線が出る。
+/// ここでは始めるだけ（落とす・線は `order_finish`）。指で操作している間は始めない（見出しを触って一覧をスクロールできるように・「⋯」の上へ・下へで動かす）。
+/// `resp`＝見出しの返事（同じ部品にドラッグを足す＝押すと引くを 1 つの部品が見分ける）。
+pub(super) fn heading_drag(ui: &egui::Ui, skin: &Skin, model: &Model, st: &mut UiState, g: &Group<'_>, rect: egui::Rect, resp: &egui::Response) {
+    if !can_drag(model, g) || crate::pointer::TouchInput::is_touch(ui.ctx()) {
         return;
     }
-    let (_, open_at) = open_geometry(ui, skin, rect);
-    let at = grip_rect(skin, rect, open_at);
-    let r = ui.interact(at, ui.scope_id().with(("proj_grip", &g.key)), egui::Sense::drag()).on_hover_cursor(egui::CursorIcon::Grab).on_hover_text(t("proj.reorder"));
-    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, t("proj.reorder")));
-    let dragging = st.proj_ui.order_drag.as_deref() == Some(g.key.as_str());
-    let color = if dragging || r.hovered() { skin.text_main } else { skin.text_faint };
-    skin.paint_icon(ui.painter(), Icon::Lines, at.center(), 16.0, color);
-    if r.drag_started() {
+    let right = rect.right() - heading_reserved(ui, skin, g, rect);
+    let r = resp.interact(egui::Sense::drag());
+    if st.proj_ui.order_drag.is_none() && r.dragged() && ui.input(|i| i.pointer.press_origin()).is_some_and(|p| p.x < right) {
         st.proj_ui.order_drag = Some(g.key.clone());
     }
 }
@@ -316,6 +304,9 @@ pub(super) fn order_finish(ui: &mut egui::Ui, skin: &Skin, model: &Model, st: &m
     let inside = ui.clip_rect().contains(ptr);
     ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
     if down {
+        if let Some(g) = groups.iter().find(|g| g.key == key) {
+            drag_ghost(ui.ctx(), skin, &g.name);
+        }
         // 持っている間: 落とす位置の線（今の場所のままなら薄く）
         let y = match spans.get(to) {
             Some(s) => s.top - skin.sp(3.0),
@@ -739,14 +730,14 @@ mod tests {
         assert_eq!(acts, vec![Action::ProjOrder { pc_id: "pc1".into(), ver: 7, ids: vec!["a1".into(), "c1".into(), "b1".into()] }]);
         // 変わらない並びは何も送らない
         assert!(order_actions(&model, &groups, &["A", "B", "C"]).is_empty());
-        // 「≡」は、並べ替えられてつながっている PC を持つ群だけ・未分類には出さない
-        assert!(grip_on(&model, &groups[0]) && grip_on(&model, &groups[1]));
+        // 引いて並べ替えられるのは、並べ替えられてつながっている PC を持つ群だけ・未分類には出さない
+        assert!(can_drag(&model, &groups[0]) && can_drag(&model, &groups[1]));
         let mut only3 = groups[0].clone();
         only3.proj = Some(list_group::ProjGroup { unclassified: false, members: vec![member("pc3", "x3")] });
-        assert!(!grip_on(&model, &only3), "projo を言わない PC だけの群には出さない");
+        assert!(!can_drag(&model, &only3), "projo を言わない PC だけの群には出さない");
         let mut unsorted = groups[0].clone();
         unsorted.proj = Some(list_group::ProjGroup { unclassified: true, members: vec![] });
-        assert!(!grip_on(&model, &unsorted));
+        assert!(!can_drag(&model, &unsorted));
     }
 
     #[test]

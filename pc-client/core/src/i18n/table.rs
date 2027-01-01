@@ -786,7 +786,7 @@ pub const TABLE: &[(&str, &str, &str)] = &[
     ("proj.rename_dots", "名前を変更…", "Rename…"),
     ("proj.up", "上へ", "Move up"),
     ("proj.down", "下へ", "Move down"),
-    ("proj.reorder", "ドラッグして並べ替えます", "Drag to reorder"),
+    ("proj.reorder", "ドラッグで並べ替え", "Drag to reorder"),
     ("proj.pc_down", "この群を持つ PC が、今はつながっていません", "The PC that has this group isn't connected right now"),
     ("proj.delete_confirm", "もう一度押すと削除します（会話は残ります）", "Click again to delete (chats are kept)"),
     ("proj.delete_only", "プロジェクトだけ削除", "Delete project only"),

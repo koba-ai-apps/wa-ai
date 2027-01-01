@@ -35,8 +35,9 @@ public class OrderTest {
         eq("[]", all(Order.CHAT), "何も無い");
         eq("[edit, close, now, cancel]", full(Order.QUEUED), "PC 預かりの行");
         eq("[state, logo, name, star, pin, restart, unread, pc, time]", full(Order.MARKS), "一覧の行の印");
-        eq("[sort, open, more]", full(Order.HEADER), "プロジェクトの見出し");
-        eq(Arrays.asList("open", "more").toString(), all(Order.HEADER, "open", "more"), "≡ の無い見出し");
+        eq("[open, more]", full(Order.HEADER), "プロジェクトの見出し（並べ替えは見出しの長押し）");
+        eq(false, io.github.kobaaiapps.waai.core.ProjOrder.slipped(6, 5, 8), "指の揺れは長押しのまま");
+        eq(true, io.github.kobaaiapps.waai.core.ProjOrder.slipped(0, 9, 8) && io.github.kobaaiapps.waai.core.ProjOrder.slipped(-7, 7, 8), "動けばスクロール");
         System.out.println("OrderTest ok（" + n + "）");
     }
 }

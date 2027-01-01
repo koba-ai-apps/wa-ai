@@ -685,6 +685,9 @@ public class ProjTest {
         eq(2, ProjOrder.target(tops, hs, 3, -100), "上へ越えれば前");
         eq(0, ProjOrder.target(tops, hs, 3, -1000), "上へ大きく動かせば先頭");
         eq(2, ProjOrder.target(tops, hs, 2, 0), "中ほど");
+        int[] et = {0, 100, 200}, eh = {100, 100, 100};   // 同じ高さ（会話 0 件・畳んだ群）＝動きは端で止まる
+        eq(0, ProjOrder.target(et, eh, 2, -200), "一番上まで引けば先頭");
+        eq(2, ProjOrder.target(et, eh, 0, 200), "一番下まで引けば最後");
         eq("[b, a, c]", ProjOrder.move(java.util.Arrays.asList("a", "b", "c"), 0, 1).toString(), "下へ 1 つ");
         eq("[c, a, b]", ProjOrder.move(java.util.Arrays.asList("a", "b", "c"), 2, 0).toString(), "上へ 2 つ");
         eq("[a, b, c]", ProjOrder.move(java.util.Arrays.asList("a", "b", "c"), 1, 1).toString(), "同じ位置は変わらない");

@@ -85,8 +85,7 @@ final class ConvListView {
     }
 
     /**
-     * 右の端の左側に並べ替えの印「≡」（sort が null なら出さない）。押して持ち上げて動かす（ProjSortDrag）＝
-     * 見出し全体の長押しではない（スクロール・開閉と取り違えない）。押せる大きさは 44dp 角。
+     * プロジェクトの群を手で並べ替え（caps projo）: sort があれば、見出しの長押しで持ち上げて動かす（ProjSortDrag・右の「開く」「⋯」の上では始まらない）。
      */
     static View header(Context c, Style.Pal p, Typeface font, String name, int count, boolean foldable, boolean collapsed, String hint, View.OnClickListener click,
                        View.OnClickListener more, View.OnClickListener open, boolean openOn, boolean workingDot, View.OnTouchListener sort) {
@@ -153,7 +152,7 @@ final class ConvListView {
         }
         View fill = new View(c);   // 名前と右のボタンの間を空ける（見出しの帯は全体が畳む押せる所）
         r.addView(fill, new LinearLayout.LayoutParams(0, 1, 1));
-        Map<String, View> end = new HashMap<>();   // 右の端の並びは core/Order.HEADER（≡ → 開く → ⋯・PC 版と同じ）
+        Map<String, View> end = new HashMap<>();   // 右の端の並びは core/Order.HEADER（開く → ⋯・PC 版と同じ）
         if (open != null) {
             TextView o = new TextView(c);
             o.setText(ConvTabs.OPEN());
@@ -178,20 +177,6 @@ final class ConvListView {
             r.open = o;
             r.openWord = o.getText().toString();
         }
-        if (sort != null) {
-            TextView s = new TextView(c);
-            s.setText("≡");
-            s.setTextSize(Style.T_BODY + 2);
-            s.setTextColor(ro.bevel ? text : GroupCard.mutedText(ro));
-            s.setTypeface(Style.bold(c));
-            s.setGravity(Gravity.CENTER);
-            s.setMinWidth(dp(c, GroupCard.TAP_DP));
-            s.setMinimumWidth(dp(c, GroupCard.TAP_DP));
-            s.setClickable(true);
-            s.setContentDescription(Msg.t("proj.sort_desc", "name", name));
-            s.setOnTouchListener(sort);
-            end.put("sort", s);
-        }
         if (more != null) {
             TextView m = new TextView(c);
             m.setText("⋯");
@@ -213,6 +198,10 @@ final class ConvListView {
         for (View v : Order.arrange(Order.HEADER, end, null)) r.addView(v, new LinearLayout.LayoutParams(-2, -1));   // 帯いっぱいの高さ
         String base = Msg.n("lst.count_desc", count, "name", name) + (hint == null ? "" : Msg.t("usage.sep") + hint);
         r.setBackground(bandBackground(c, ro, d, GroupCard.pressedFill(ro, p.pressed), foldable, collapsed));
+        if (sort != null) {   // 長押しして持ち上げて並べ替え（ProjSortDrag・読み上げの人は「⋯」の上へ・下へ）
+            r.setOnTouchListener(sort);
+            base += Msg.t("usage.sep") + Msg.t("proj.sort_desc");
+        }
         if (foldable) {
             r.setClickable(true);
             r.setOnClickListener(click);

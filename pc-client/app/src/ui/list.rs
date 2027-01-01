@@ -332,10 +332,11 @@ fn heading(ui: &mut egui::Ui, skin: &Skin, model: &Model, st: &mut UiState, g: &
     let (rect, resp) = skin.line_row(ui, galley.size().y + skin.sp(8.0), can_fold, &label);
     // 名前は、右端の「開く」「⋯」の手前までで「…」に切る（ボタンと重ねない）
     let text_left = rect.left() + if skin.double_edge() { 12.0 } else { 0.0 } + 16.0;
-    let max_w = (rect.right() - projects::heading_reserved(ui, skin, g, rect, projects::grip_on(model, g)) - text_left).max(skin.sp(24.0));
+    let max_w = (rect.right() - projects::heading_reserved(ui, skin, g, rect) - text_left).max(skin.sp(24.0));
     let galley = fit_galley(ui, galley, &label, small, skin.text_muted, max_w);
     let resp = match &g.hint {
         Some(h) => resp.on_hover_text(h),
+        None if projects::can_drag(model, g) => resp.on_hover_text(t("proj.reorder")),
         None => resp,
     };
     // 98: 一覧の箱の中の見出しは、行の字と左をそろえる
@@ -356,9 +357,9 @@ fn heading(ui: &mut egui::Ui, skin: &Skin, model: &Model, st: &mut UiState, g: &
         if let Some(p) = resp.dnd_release_payload::<DragRow>() {
             projects::drop_on(model, st, g, &p.0);
         }
+        projects::heading_drag(ui, skin, model, st, g, rect, &resp);
         projects::heading_more(ui, skin, model, st, g, rect, pos);
         projects::heading_open(ui, skin, model, st, g, rect);
-        projects::heading_grip(ui, skin, model, st, g, rect);
     }
     rect
 }
@@ -935,11 +936,10 @@ mod tests {
         let mut out = ctx.run_ui(Default::default(), |ui| {
             let rect = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(220.0, 28.0));
             let proj = group(Some(list_group::ProjGroup { unclassified: false, members: vec![] }));
-            let reserved = projects::heading_reserved(ui, &skin, &proj, rect, false);
+            let reserved = projects::heading_reserved(ui, &skin, &proj, rect);
             assert!(reserved > 28.0, "「開く」と「⋯」の幅を取る: {reserved}");
-            assert_eq!(projects::heading_reserved(ui, &skin, &group(Some(list_group::ProjGroup { unclassified: true, members: vec![] })), rect, true), 0.0, "未分類にはボタンが無い");
-            assert_eq!(projects::heading_reserved(ui, &skin, &group(None), rect, true), 0.0);
-            assert!(projects::heading_reserved(ui, &skin, &proj, rect, true) > reserved + 16.0, "「≡」の幅も取る");
+            assert_eq!(projects::heading_reserved(ui, &skin, &group(Some(list_group::ProjGroup { unclassified: true, members: vec![] })), rect), 0.0, "未分類にはボタンが無い");
+            assert_eq!(projects::heading_reserved(ui, &skin, &group(None), rect), 0.0);
             // 名前を描く幅（右端 − ボタンの幅 − 左）に収まる・収まる名前はそのまま
             let font = egui::TextStyle::Small.resolve(ui.style());
             let max_w = rect.right() - reserved - 16.0;

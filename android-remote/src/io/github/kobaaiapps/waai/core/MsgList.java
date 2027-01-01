@@ -134,7 +134,7 @@ final class MsgList {
         "proj.order_stale", "プロジェクトの並びが変わっていたので、読み直しました", "The project order had changed, so it was reloaded",
         "proj.order_bad", "並べ替えられませんでした（読み直しました）", "Couldn't reorder the projects (reloaded)",
         "proj.order_old", "PC 側のサーバーを更新すると並べ替えられます", "Available after the PC's server is updated",
-        "proj.sort_desc", "{name} を並べ替える（押して持ち上げ、上下に動かして離す）", "Reorder {name} (press and hold, drag up or down, release)",
+        "proj.sort_desc", "長押しして上下に動かすと並べ替えられます", "Press and hold, then drag to reorder",
         "proj.sort_moved", "{name} を {n} 番目に動かしました", "Moved {name} to position {n}",
         "proj.bad_server_short", "プロジェクトの操作ができませんでした", "The project action failed",
         "list.hidden_offline", "{n} 件のオフラインを非表示", "{n} offline chats hidden",

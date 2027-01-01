@@ -24,8 +24,8 @@ public final class Order {
     public static final String[] QUEUED = {"edit", "close", "now", "cancel"};
     /** 一覧の行の印（左から）。 */
     public static final String[] MARKS = {"state", "logo", "name", "star", "pin", "restart", "unread", "pc", "time"};
-    /** プロジェクトの見出しの右（左から）: 並べ替え「≡」・開く・「⋯」。 */
-    public static final String[] HEADER = {"sort", "open", "more"};
+    /** プロジェクトの見出しの右（左から）: 開く・「⋯」。 */
+    public static final String[] HEADER = {"open", "more"};
 
     /** order の順に、items にある物だけを並べる。区切りは sep（前後に物が無い所・続く区切りは入れない）。 */
     public static <T> List<T> arrange(String[] order, Map<String, T> items, T sep) {
