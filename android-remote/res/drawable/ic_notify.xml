@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 通知の小さなアイコン（白一色・アルファだけが見られる）。tact-icon/waai-icon-6B.svg の W と丸を、24dp の枠に約 20dp で収まるよう寄せた
+     （元画像の画像の外枠 x 24〜84・y 28〜75 の中心 54,52 を viewport 72 の中心 36,36 へ＝translate -18,-16） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="72" android:viewportHeight="72">
+    <group android:translateX="-18" android:translateY="-16">
+        <path
+            android:pathData="M28,48 Q36,90 54,54 Q72,90 80,48"
+            android:strokeColor="#FFFFFF" android:strokeWidth="9"
+            android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M46.5,36a7.5,7.5 0,1 0,15 0a7.5,7.5 0,1 0,-15 0z" />
+    </group>
+</vector>

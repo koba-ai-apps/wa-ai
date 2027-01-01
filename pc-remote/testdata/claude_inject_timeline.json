@@ -1,0 +1,75 @@
+{
+ "claude": "2.1.351",
+ "note": "実機の stream-json の時刻つきの型（本文・鍵・道は入れない）",
+ "rows": [
+  {
+   "t": 0.0,
+   "ev": "write",
+   "tag": "first",
+   "text": "Run the bash command `sleep 20` exactly once, then say DONE-A. Do nothing else."
+  },
+  {
+   "t": 0.2,
+   "ev": "system",
+   "subtype": "init"
+  },
+  {
+   "t": 1.4,
+   "ev": "user",
+   "isReplay": true,
+   "kind": "text",
+   "text": "Run the bash command `sleep 20` exactly once, then say DONE-A. Do nothing else."
+  },
+  {
+   "t": 1.4,
+   "ev": "assistant",
+   "kind": "tool_use"
+  },
+  {
+   "t": 4.9,
+   "ev": "system",
+   "subtype": "task_started"
+  },
+  {
+   "t": 8.0,
+   "ev": "write",
+   "tag": "inject",
+   "text": "Also reply with the single word SECOND-OK at the end."
+  },
+  {
+   "t": 22.0,
+   "ev": "system",
+   "subtype": "task_notification"
+  },
+  {
+   "t": 22.0,
+   "ev": "user",
+   "isReplay": false,
+   "kind": "tool_result"
+  },
+  {
+   "t": 22.0,
+   "ev": "user",
+   "isReplay": true,
+   "kind": "text",
+   "text": "Also reply with the single word SECOND-OK at the end."
+  },
+  {
+   "t": 24.9,
+   "ev": "assistant",
+   "kind": "thinking"
+  },
+  {
+   "t": 25.0,
+   "ev": "assistant",
+   "kind": "text"
+  },
+  {
+   "t": 25.0,
+   "ev": "result",
+   "subtype": "success",
+   "is_error": false,
+   "num_turns": 2
+  }
+ ]
+}

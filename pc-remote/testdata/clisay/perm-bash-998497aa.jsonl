@@ -1,0 +1,37 @@
+{"type":"custom-title","customTitle":"試しの会話","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"agent-name","agentName":"試しの会話","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"mode","mode":"normal","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"permission-mode","permissionMode":"default","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"session-owner","via":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"system","subtype":"bridge_status","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"data-flow-records","records":[],"v":1,"sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"api-request-route","provider":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"user","isSidechain":false,"message":{"role":"user","content":"echo を実行して"},"uuid":"u1","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"attachment","attachment":{"type":"x"},"sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"atis-latch","atis":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"attachment","attachment":{"type":"x"},"sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"data-flow-records","records":[],"v":1,"sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"last-prompt","lastPrompt":"echo を実行して","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"custom-title","customTitle":"試しの会話","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"agent-name","agentName":"試しの会話","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"mode","mode":"normal","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"permission-mode","permissionMode":"default","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"session-owner","via":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"atis-latch","atis":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"api-request-route","provider":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"api-request-shape","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"api-request-blob","message":{"role":"user","content":[{"type":"text","text":"x"},{"type":"text","text":"y"}]},"sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"api-request-blob","message":{"role":"user","content":[{"type":"text","text":"x"},{"type":"tool_addition"}]},"sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"api-request","id":"r1","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"last-prompt","lastPrompt":"echo を実行して","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"custom-title","customTitle":"試しの会話","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"agent-name","agentName":"試しの会話","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"mode","mode":"normal","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"permission-mode","permissionMode":"default","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"session-owner","via":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"atis-latch","atis":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"api-request-route","provider":"x","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"tools-used","tools":["Bash"],"sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"data-flow-records","records":[],"v":1,"sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"assistant","isSidechain":false,"message":{"id":"m1","type":"message","role":"assistant","model":"x","content":[{"type":"thinking","thinking":"考え","signature":"s"}],"stop_reason":"tool_use"},"uuid":"a1","sessionId":"00000000-0000-4000-8000-0000000000aa"}
+{"type":"assistant","isSidechain":false,"message":{"id":"m1","type":"message","role":"assistant","model":"x","content":[{"type":"tool_use","id":"toolu_test01","name":"Bash","input":{"command":"echo x"},"caller":{"type":"direct"}}],"stop_reason":"tool_use"},"uuid":"a2","sessionId":"00000000-0000-4000-8000-0000000000aa"}

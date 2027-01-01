@@ -1,0 +1,15 @@
+{"type":"user","isSidechain":false,"message":{"role":"user","content":"調べて"},"uuid":"u1","sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"assistant","isSidechain":false,"message":{"id":"m1","role":"assistant","content":[{"type":"tool_use","id":"toolu_test02","name":"Read","input":{}}],"stop_reason":"tool_use"},"uuid":"a1","sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"user","isSidechain":false,"message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu_test02","content":"ok"}]},"uuid":"u2","sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"attachment","attachment":{"type":"x"},"sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"api-request-blob","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_blob","name":"Bash","input":{}}]},"sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"api-request","id":"r1","sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"data-flow-records","records":[],"v":1,"sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"assistant","isSidechain":false,"message":{"id":"m2","role":"assistant","content":[{"type":"text","text":"済みました"}],"stop_reason":"end_turn"},"uuid":"a2","sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"attachment","attachment":{"type":"x"},"sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"data-flow-records","records":[],"v":1,"sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"system","subtype":"stop_hook_summary","sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"system","subtype":"turn_duration","durationMs":1000,"isMeta":false,"sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"last-prompt","lastPrompt":"調べて","sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"api-request-route","provider":"x","sessionId":"00000000-0000-4000-8000-0000000000bb"}
+{"type":"cost-state","sessionId":"00000000-0000-4000-8000-0000000000bb"}

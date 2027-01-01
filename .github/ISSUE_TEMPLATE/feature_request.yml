@@ -1,0 +1,28 @@
+name: 要望 / Feature request
+description: ほしい機能・使いにくい所 / Ideas and usability problems
+title: "[要望/Request] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っている事 / Problem
+      description: どんな時に何が不便か。 / When is it inconvenient, and how?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: こうしたい / What you would like
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: どこで / Where
+      multiple: true
+      options:
+        - PC のサーバー / PC server
+        - PC 版 / Desktop app
+        - スマホ / Android app
+        - 説明書 / Documentation

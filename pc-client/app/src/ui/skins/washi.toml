@@ -1,0 +1,90 @@
+# 和紙（スマホの Wa-Ai の「和紙」と同じ見た目）。明るい画面は地（会話・一覧・右のパネルの背景）に和紙の画像を敷く（画像は assets/washi.jpg を exe に入れてある）。画像は重ねる色なしでスマホと同じ濃さ（浮き出し＝エンボスもそのまま）。
+# 暗い画面は地の色を塗るだけ（和紙の画像は敷かない＝スマホと同じ）。形はフラット暖色と同じ（縁なし・タイトルバーなし・丸み）に、スマホと同じ「薄い影で浮かせ・押すと少し沈む」（役割 lift）を足した。
+# 色はスマホの Wa-Ai（SkinTable の「和紙（標準）」＝UD すっきりの色の組）と同じ。スマホに無い役割（自分の発言の地・済みの灰など）は base から受け継ぐか、近い色で補った。
+# 違うのは、和紙の画像の一番暗い所（1 点四方の平均）の上でも字が 4.5:1・枠が 3.0:1 になるよう、明るい画面の text_muted・text_faint・accent_text・st_wait_text・st_attn・st_work・success・border_strong だけ少し濃くした所（試験 washi_text_stays_readable_on_the_darkest_paper）。
+# 書いていない役割は base（classic_warm）から受け継ぐ。
+key = "washi"
+label = "和紙"
+base = "classic_warm"
+
+[dark]
+# 形（暗い画面は和紙の画像なし）
+bevel = false
+title_bar = false
+washi = false
+lift = true
+rounding = 8
+# 下地
+bg_base = "#121315"
+bg_panel = "#121315"
+bg_card = "#1E2025"
+bg_elev = "#17191D"
+bg_input = "#121315"
+bg_user = "#262A31"
+# 和紙の画像の上のベール（暗い画面は画像なし＝使わない）
+washi_veil = "#121315"
+# タイトルバー（使わない・形の役割が false）
+bg_title = "#B8503A"
+bg_title_end = "#B8503A"
+title_fg = "#FFFFFF"
+# 枠
+border_sub = "#3A3D45"
+border_strong = "#828794"
+# 字
+text_main = "#F3F1ED"
+text_muted = "#A09D97"
+text_faint = "#A09D97"
+# アクセント
+accent = "#B8503A"
+accent_text = "#EE8A6F"
+accent_fg = "#FFFFFF"
+accent_soft = "#291C1A"
+# 会話の状態・危険・成功（スマホの warn・good・bad の暗い画面の色）
+st_wait = "#D08A2A"
+st_wait_text = "#D08A2A"
+st_attn = "#86B5EC"
+st_work = "#6BCB77"
+st_fail = "#F07A72"
+danger = "#F07A72"
+success = "#6BCB77"
+
+[light]
+# 形（明るい画面は和紙の画像を敷く）
+bevel = false
+title_bar = false
+washi = true
+lift = true
+rounding = 8
+# 下地（地は和紙の画像の下に塗る色＝画像の地の色）
+bg_base = "#F3EFE7"
+bg_panel = "#F3EFE7"
+bg_card = "#FBF8F2"
+bg_elev = "#EAE4D8"
+bg_input = "#FBF8F2"
+bg_user = "#EAE4D8"
+# 和紙の画像の上のベール: 無し（完全に透明＝画像がスマホと同じ濃さで見える）。カード・入力欄は不透明
+washi_veil = "#F3EFE700"
+# タイトルバー（使わない）
+bg_title = "#B4472F"
+bg_title_end = "#B4472F"
+title_fg = "#FFFFFF"
+# 枠
+border_sub = "#D8D0C0"
+border_strong = "#736B60"
+# 字
+text_main = "#222226"
+text_muted = "#565248"
+text_faint = "#565248"
+# アクセント
+accent = "#B4472F"
+accent_text = "#8F3522"
+accent_fg = "#FFFFFF"
+accent_soft = "#EAD7CD"
+# 会話の状態・危険・成功（スマホの warn・good・bad の明るい画面の色）
+st_wait = "#9A5508"
+st_wait_text = "#7E4305"
+st_attn = "#394D99"
+st_work = "#215E28"
+st_fail = "#9E1F2A"
+danger = "#9E1F2A"
+success = "#1A5E25"

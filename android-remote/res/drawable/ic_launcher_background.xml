@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- アダプティブアイコンの地（生成り）。画像は tact-icon/waai-icon-6B.svg（viewBox 108）。自分用も公開版も同じ -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F2EDE4" />
+</shape>

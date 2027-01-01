@@ -1,0 +1,106 @@
+# レトロウィンドウ＝立体ベベル＋クラシック OS 横グラデーションのタイトルバー＋目に優しい灰ベージュのウィンドウ。
+# 形: 一重の立体の縁（左上 明るい灰白／右下 濃い灰）・角 4・クラシック OS 風の横グラデーションタイトルバー（白字）・選んだカードは薄い青に濃紺の縁。
+# 書いていない役割は base（classic_warm）から受け継ぐ。
+key = "retro_window"
+label = "レトロ（ウィンドウ風）"
+base = "classic_warm"
+
+[dark]
+# 形
+bevel = true
+bevel_double = false
+title_bar = true
+select_style = "soft"
+btn_default_outline = false
+rounding = 4
+# 下地（地・パネル・箱・ボタンの面・窪み・自分の発言）
+bg_base = "#1E2023"
+bg_panel = "#27292D"
+bg_card = "#31343A"
+bg_elev = "#3B3E45"
+bg_input = "#191B1E"
+bg_user = "#2A3444"
+# タイトルバー（レトロ OS 風の横グラデーション・白字）
+bg_title = "#163360"
+bg_title_end = "#2E5A94"
+title_fg = "#FFFFFF"
+# 枠・一重の立体の縁（左上 明／右下 暗）
+border_sub = "#4A4E58"
+border_strong = "#959BA8"
+bevel_hi = "#959BA8"
+bevel_lo = "#0E0F12"
+bevel_outer_hi = "#959BA8"
+bevel_inner_hi = "#959BA8"
+bevel_outer_lo = "#0E0F12"
+bevel_inner_lo = "#0E0F12"
+outline_color = "#8EC0FF"
+# 字
+text_main = "#EDEAE4"
+text_muted = "#C2BEB6"
+text_faint = "#B0ACA4"
+# アクセント（主のボタンの塗り・選んだカードの縁）。字に使う accent_text は暗い画面だけ明るい。選んだカードの地は薄い青 accent_soft
+accent = "#5588CC"
+accent_text = "#8EC0FF"
+accent_fg = "#101214"
+accent_soft = "#263954"
+# 会話の状態
+st_wait = "#F0B642"
+st_attn = "#8EC0FF"
+st_work = "#6BD98A"
+st_fail = "#FF8E8E"
+st_done = "#B8B4AC"
+# 危険・成功
+danger = "#FF8E8E"
+danger_soft = "#3A2528"
+success = "#6BD98A"
+success_soft = "#223529"
+
+[light]
+# 形
+bevel = true
+bevel_double = false
+title_bar = true
+select_style = "soft"
+btn_default_outline = false
+rounding = 4
+# 下地（明るめオフホワイト基調: 地 #DAD6CE・パネル #EAE7E0・箱 #F7F5F0・ボタンの面 #E2DFD7・窪み #FCFBF8・自分の発言 #E3ECF7）
+bg_base = "#DAD6CE"
+bg_panel = "#EAE7E0"
+bg_card = "#F7F5F0"
+bg_elev = "#E2DFD7"
+bg_input = "#FCFBF8"
+bg_user = "#E3ECF7"
+# タイトルバー（クラシック OS の濃紺→青の横グラデーション・白字）
+bg_title = "#0A246A"
+bg_title_end = "#3A6EA5"
+title_fg = "#FFFFFF"
+# 枠・一重の立体の縁（左上 白／右下 濃い灰）
+border_sub = "#A8A398"
+border_strong = "#635F56"
+bevel_hi = "#FFFFFF"
+bevel_lo = "#6A665C"
+bevel_outer_hi = "#FFFFFF"
+bevel_inner_hi = "#FFFFFF"
+bevel_outer_lo = "#6A665C"
+bevel_inner_lo = "#6A665C"
+outline_color = "#1A4684"
+# 字（本文は濃い墨・補足は濃い灰）
+text_main = "#1B1B19"
+text_muted = "#3F3C36"
+text_faint = "#4B4841"
+# アクセント（主のボタンは濃紺塗りに白字・選んだカードは薄い青 #D2E0F2 に濃紺の縁・リンクは濃紺）
+accent = "#1A4684"
+accent_text = "#1A4684"
+accent_fg = "#FFFFFF"
+accent_soft = "#D2E0F2"
+# 会話の状態（地の上でも 4.5:1・赤は失敗だけ）
+st_wait = "#6E4500"
+st_attn = "#16468C"
+st_work = "#125429"
+st_fail = "#980A0A"
+st_done = "#48453E"
+# 危険・成功（ボタンは箱と同じ面の色で、字だけ色を付ける）
+danger = "#980A0A"
+danger_soft = "#F7F5F0"
+success = "#125429"
+success_soft = "#F7F5F0"

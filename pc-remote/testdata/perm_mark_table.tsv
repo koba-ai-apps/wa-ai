@@ -1,0 +1,14 @@
+# 許可の問いの字の印（caps permmark）の見本。サーバー（pc-remote/test_pc_remote_permmark.py）と PC 版（pc-client/core/src/proto/tests_cmd.rs）が同じ表を読む。
+# 1 行＝「印<TAB>問いの字」。問いの字は「cli perm <会話> <番> <b64>」で受け取る字の全部（道具<TAB>中身）で、\\ \t \n \r を戻して使う。
+# 印＝その字の UTF-8 の SHA-256 の頭 16 桁（答えの末尾に m:<印>）。「#」で始まる行と空の行は読み飛ばす。
+7fa1990a20bbb67d	Bash\tgit push origin main
+60e064e1a87e03c2	Bash\t日本語の命令　全角の空白と半角ｶﾀｶﾅ
+098537bb3776643e	Bash\techo 😀🧹 👨‍👩‍👧 𠮷野
+ec43e76e861f93e5	Bash\t1 行目\n2 行目\n\n4 行目\n
+663120371a82baf8	Bash\tprintf 列1\t列2\t
+0cad44387ddbdb9f	Bash\tdir C:\\temp\\new
+33b1d79cb207cab7	Write\ta\r\nb
+91a8ae9ce5605ede	Bash\techo x（以下 1234 字省略）
+7644fdb3d270961b	Bash\tgit commit -m 直し\n―― 「この会話の間は許可」で覚える内容 ――\nBash(git commit:*)\n作業フォルダに追加: C:/work
+df198f9bcd1ed72b	Bash\techo safe\n―― 「この会話の間は許可」で覚える内容 ――\nrm -r build\n―― 「この会話の間は許可」で覚える内容 ――\nBash(echo:*)
+b714248e0e6bdaa9	ExitPlanMode\t# 計画\n\n```sh\nmake\n```\n[手順](https://example.invalid/run)
