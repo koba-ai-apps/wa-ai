@@ -1,0 +1,143 @@
+# Wa-Ai の見た目（スキン）。これは同梱の既定で、**全部の役割**が書いてある（役割の一覧の正）。
+# 役割の名前 = 値 だけを書く。並び・機能・文字はここに無い（画面が決める）。新しい役割を足す時は、ここに1つ足せば全スキンが動く。
+# 色は "#RRGGBB"（透けさせる時は "#RRGGBBAA"）。[dark] が暗い画面・[light] が明るい画面。
+# 他のスキンは base = "classic_warm" と書き、変えたい役割だけ書く（書かなかった役割は base から受け継ぐ）。
+key = "classic_warm"
+label = "クラシック暖色"
+
+# 形の役割: bevel=立体の縁を描くか・title_bar=タイトルバーを描くか（縁の形＝なし／一重／二重は bevel・bevel_double から・タイトルバーの形＝なし／単色／横グラデは title_bar と bg_title・bg_title_end から決まる）・rounding=角の丸み・bar_rounding=差分の細い棒の丸み・
+#           btn_height=押せる所の高さ・タッチ用（点・44 以上・旧名のまま）・btn_height_mouse=押せる所の高さ・マウス用（点・28 以上・タッチを見つけるまではこちら）・
+#           msg_max_width=発言の幅の上限（点）・
+#           space_scale=字の間・余白の詰め具合（倍率）・gap_window=ウィンドウとウィンドウ・ウィンドウと画面の端の間（点）・pad_window=ウィンドウの中の余白（点）・row_h_list=一覧の会話の行の高さの下限（点）・
+#           bevel_double=縁を二重（外＋内）で描くか（false は一重）・btn_default_outline=主のボタンに外枠（outline_color の 1px）を付けるか・washi=地に和紙の画像を敷くか（明るい画面の和紙スキンだけ true・画像は assets/washi.jpg）・
+#           lift=カード・吹き出し・ボタンを薄い影で浮かせ、押すと影を消して 1 点沈めるか（和紙スキンだけ true）・
+#           select_style=選んだ行・カードの形（bar＝薄い地＋左の細い帯／solid＝濃紺地に白字／soft＝薄い青に濃紺の縁）
+# 縁の役割: bevel_hi・bevel_lo は旧名（一重の明・暗）。新しい役割 bevel_outer_hi・bevel_inner_hi・bevel_outer_lo・bevel_inner_lo が書いていなければ、
+#           旧名からそれぞれ作る（利用者のスキンが旧名だけでも動くように）。同じく bg_title_end（タイトルバーの右端）は bg_title から作る。
+
+[dark]
+# 形
+bevel = true
+title_bar = false
+bevel_double = false
+select_style = "bar"
+btn_default_outline = false
+washi = false
+lift = false
+rounding = 2
+bar_rounding = 2
+btn_height = 44
+btn_height_mouse = 34
+msg_max_width = 720
+space_scale = 1.0
+gap_window = 8
+pad_window = 8
+row_h_list = 52
+# 下地（面の色）
+bg_base = "#1E1D1B"
+bg_panel = "#252320"
+bg_card = "#2C2925"
+bg_elev = "#35322D"
+bg_input = "#191816"
+bg_user = "#332D25"
+# 和紙の画像の上のベール（和紙のスキンだけ使う）
+washi_veil = "#1E1D1B"
+# タイトルバー
+bg_title = "#4A3C31"
+bg_title_end = "#4A3C31"
+title_fg = "#FFFFFF"
+# 枠・立体の縁
+border_sub = "#3E3A34"
+border_strong = "#645D53"
+bevel_hi = "#585147"
+bevel_lo = "#12110F"
+bevel_outer_hi = "#585147"
+bevel_inner_hi = "#585147"
+bevel_outer_lo = "#12110F"
+bevel_inner_lo = "#12110F"
+outline_color = "#000000"
+# 字
+text_main = "#F0ECE4"
+text_muted = "#B0A89B"
+text_faint = "#9A9285"
+# アクセント（選んだ物・主ボタン）。暗い画面は朱を字・線にも使うので朱は動かさず、塗りの上の字 accent_fg を暗い色にして 4.5:1 以上にする
+accent = "#D97757"
+accent_text = "#D97757"
+accent_fg = "#1B1A18"
+accent_soft = "#442E26"
+# 会話の状態（返事待ち・問い・作業中・失敗・済み）
+st_wait = "#E5A039"
+st_wait_text = "#E5A039"
+st_attn = "#76A9E0"
+st_work = "#6EB87D"
+st_fail = "#E06C6C"
+st_done = "#847D72"
+# 危険・成功
+danger = "#E06C6C"
+danger_soft = "#3E2626"
+success = "#6EB87D"
+success_soft = "#253629"
+
+[light]
+# 形
+bevel = true
+title_bar = false
+bevel_double = false
+select_style = "bar"
+btn_default_outline = false
+washi = false
+lift = false
+rounding = 2
+bar_rounding = 2
+btn_height = 44
+btn_height_mouse = 34
+msg_max_width = 720
+space_scale = 1.0
+gap_window = 8
+pad_window = 8
+row_h_list = 52
+# 下地（面の色）
+bg_base = "#FAF8F5"
+bg_panel = "#F4F1EA"
+bg_card = "#FFFFFF"
+bg_elev = "#EBE6DC"
+bg_input = "#FFFFFF"
+bg_user = "#F3EDE4"
+# 和紙の画像の上のベール（和紙のスキンだけ使う）
+washi_veil = "#FAF8F5"
+# タイトルバー
+bg_title = "#5A4A3E"
+bg_title_end = "#5A4A3E"
+title_fg = "#FFFFFF"
+# 枠・立体の縁
+border_sub = "#D8D1C5"
+border_strong = "#A89E8E"
+bevel_hi = "#FFFFFF"
+bevel_lo = "#B8AFA2"
+bevel_outer_hi = "#FFFFFF"
+bevel_inner_hi = "#FFFFFF"
+bevel_outer_lo = "#B8AFA2"
+bevel_inner_lo = "#B8AFA2"
+outline_color = "#000000"
+# 字
+text_main = "#23201C"
+text_muted = "#5C554B"
+text_faint = "#716A5F"
+# アクセント（選んだ物・主ボタン）。白字で 4.5:1 以上（#B4532F は 4.98:1）
+accent = "#B4532F"
+accent_text = "#B4532F"
+accent_fg = "#FFFFFF"
+accent_soft = "#F4DFD5"
+# 会話の状態（返事待ち・問い・作業中・失敗・済み）
+st_wait = "#B86C0B"
+# 字に使う時の色（要対応 N など）。印の橙は明るい地の上の字には 3.6:1 で足りない＝濃い色で 4.5:1 以上
+st_wait_text = "#8F5400"
+st_attn = "#2B6CB0"
+st_work = "#2F855A"
+st_fail = "#C53030"
+st_done = "#8A8275"
+# 危険・成功
+danger = "#C53030"
+danger_soft = "#FCE8E8"
+success = "#2F855A"
+success_soft = "#E6F4EC"

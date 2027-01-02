@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- アダプティブアイコンの前景（藍の太い W の線と朱の丸）。tact-icon/waai-icon-6B.svg の foreground をそのまま写した（108dp・中央 66dp の安全域の内） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path
+        android:pathData="M28,48 Q36,90 54,54 Q72,90 80,48"
+        android:strokeColor="#2E5D8A" android:strokeWidth="8.5"
+        android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#B5472F"
+        android:pathData="M46.5,36a7.5,7.5 0,1 0,15 0a7.5,7.5 0,1 0,-15 0z" />
+</vector>

@@ -1,0 +1,16 @@
+# 段⑤（種類ごとの「できる事の表」）の「種類 → cap の行」の一本の表。受け口の試験（test_pc_remote_cap.CapValuesFileTest）が受け口の実際の出力（cap_lines＝cap_values の全種類）と照らす。
+# スマホ（android-remote/test/CapTest.java）と PC 版（pc-client/app/src/bridge/act.rs の試験）が同じ表を読み、「表あり」と「表なし（今の決め打ち）」で
+# 判断（オーケストラ・モデルの替え方・右のサイドバー・新しい会話の「/」・ターミナルで開く 等）を比べる＝今と違う物は報告済みの変化だけに固定してある。
+# 作り直す時（種類・鍵・値を変えた時）は、受け口の試験の手順で書き直す（CAP_TABLE_WRITE=1 を付けて test_pc_remote_cap を回す）。手で書き換えない。
+# 行（署名なし）: 「cap <種類> <鍵>=<値> …」（受け口の表を引けていない＝agents なしの値）
+# 鍵 sg（入力欄の上の AI の候補・caps sug）: own＝その種類の CLI が自分で作る（段②＝ccli の prompt_suggestion・xcli の thread/sample＝受け口が起こした会話）・
+#   gen＝受け口が別の短い使い捨ての会話で作る（段③＝gcli・qwencli。ccli・xcli も受け口が起こしていない会話はこの道）・-＝作らない（OpenCode は対象外・Cursor・Goose・Kimi は
+#   表に道具を使わせない型 plan が無い）。agents があり config の sug_ai が off の受け口は全部 -・own の受け口は gen の種類が -・Antigravity は許可（印か config sug_ai_agy）が無ければ -。
+cap ccli login=claude usg=claude perm=ask,auto,plan pk=allow_once,allow_session,reject_once ask=choice,text pd_auto_t=QUkg44GM5Yik5pat44GX44Gm6IGe44GL44Ga44Gr6YCy44KB44G-44GZ77yI5Y2x44Gq44GE44Go6KaL44Gf54mp44Gv6IGe44GN44G-44GZ77yJ44CC5rG644G-44Gj44Gf5b2i44Gu5Y2x44Gq44GE5ZG95Luk77yIcm0gLXJmIOetie-8ieOBr-atouOCgeOBvuOBmQ side=ctx,todo,term diff=1 plan=1 topen=attach,fork mdl=table sl=new,conv cont=resume orch=- stop=1 files=1 q=own sg=own
+cap xcli login=codex usg=codex perm=ask,auto pk=allow_once,reject_once ask=choice,text pd_auto_t=5L2c5qWt5aC05omA44Gu5Lit44Gv6IGe44GL44Ga44Gr6YCy44G_44G-44GZ44CC5aSW44O744ON44OD44OI44Gv6IGe44GN44G-44GZ side=ctx,term diff=1 plan=0 topen=resume,fork mdl=table sl=new,conv cont=resume orch=- stop=1 files=1 q=own sg=own
+cap gcli login=agy usg=agy perm=ask pk=allow_once,allow_always,reject_once,reject_always ask=choice,text pd_auto_t=57eo6ZuG44Go5a6J5YWo44Gq5ZG95Luk44Gv6IGe44GL44Ga44Gr6YCy44G_44CB5YWD44Gr5oi744Gb44Gq44GE54mp44Gv6IGe44GN44G-44GZ side=ctx diff=0 plan=0 topen=resume mdl=table sl=new,conv cont=resume orch=boost,swarm stop=1 files=1 q=srv sg=gen
+cap curcli login=- usg=acp perm=ask pk=allow_once,allow_always,reject_once,reject_always ask=choice,text side=ctx diff=0 plan=0 topen=- mdl=session sl=- cont=resume orch=- stop=1 files=1 q=srv sg=-
+cap qwencli login=- usg=acp perm=ask pk=allow_once,allow_always,reject_once,reject_always ask=choice,text pd_auto_t=6IGe44GP5Zue5pWw44KS5rib44KJ44GX44Gm6YCy44KB44G-44GZ side=ctx diff=0 plan=0 topen=- mdl=session sl=- cont=resume orch=- stop=1 files=1 q=srv sg=gen
+cap opencli login=- usg=acp perm=ask pk=allow_once,allow_always,reject_once,reject_always ask=choice,text side=ctx diff=0 plan=0 topen=- mdl=session sl=- cont=resume orch=- stop=1 files=1 q=srv sg=-
+cap goosecli login=- usg=acp perm=ask pk=allow_once,allow_always,reject_once,reject_always ask=choice,text pd_auto_t=6IGe44GP5Zue5pWw44KS5rib44KJ44GX44Gm6YCy44KB44G-44GZ side=ctx diff=0 plan=0 topen=- mdl=session sl=- cont=resume orch=- stop=1 files=1 q=srv sg=-
+cap kimicli login=- usg=acp perm=ask pk=allow_once,allow_always,reject_once,reject_always ask=choice,text pd_auto_t=6IGe44GP5Zue5pWw44KS5rib44KJ44GX44Gm6YCy44KB44G-44GZ side=ctx diff=0 plan=0 topen=- mdl=session sl=- cont=resume orch=- stop=1 files=1 q=srv sg=-

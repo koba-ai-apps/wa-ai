@@ -1,0 +1,6 @@
+# PC 版（Rust）は MSVC 版の道具で組む（GNU 版は Windows の部品の取り込み〔raw-dylib〕で dlltool が止まった）。
+# 組み立てに要る物: Rust の公式 rustup の stable-x86_64-pc-windows-msvc と、Microsoft の Visual Studio Build Tools（C++ の組み立て道具）。
+[toolchain]
+channel = "stable"
+targets = ["x86_64-pc-windows-msvc"]
+profile = "minimal"
