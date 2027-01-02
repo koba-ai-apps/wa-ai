@@ -8,6 +8,8 @@
 //!   - 画像: 幅いっぱい（押すと画面いっぱいに拡大・`zoom_overlay`）と「保存」。見える所に来たら中身を頼む（`Action::ObjFetch`）。壊れた画像・読めない画像では落ちず、短い訳を出す。
 //!   - Markdown: 今の Markdown の描き方で中を出す（長ければ畳む）と「保存」。見える所に来たら中身を頼む。
 //!   - HTML・PDF: 「保存して開く」だけ（押した時だけ取り、保存して OS の既定のアプリで開く）。**HTML の中身を Wa-Ai の中では動かさない**。
+//!   - プレビュー（caps `preview` のサーバーの HTML・アーティファクト）: 流れのカードに「プレビュー」のボタン。押した時だけ束を取り、保存せずに
+//!     ブラウザの切り離した表示で開く（`crate::preview`・頼みは `ObjOpen` のまま）。
 //! - 取れなかった時は短い訳と「もう一度」。
 
 use super::conversation;
@@ -94,6 +96,7 @@ pub(super) fn short_label(kind: &ObjKind) -> &'static str {
         ObjKind::Html => "HTML",
         ObjKind::Pdf => "PDF",
         ObjKind::File => "FILE",
+        ObjKind::Preview => "HTML",
     }
 }
 
@@ -101,6 +104,9 @@ pub(super) fn short_label(kind: &ObjKind) -> &'static str {
 /// 汎用ファイル（`ObjKind::File`）は押すとダウンロードフォルダへ保存し、保存後に「フォルダを開く」を出す。
 /// 右のパネルが出せない幅では、HTML・PDF だけは押すと「保存して開く」（画像・Markdown は押せない＝広げると見られる）。
 pub(super) fn show(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid: &str, _b: &Block, c: &ObjCard) {
+    if c.kind == ObjKind::Preview {
+        return preview_chip(ui, skin, st, sid, c);
+    }
     // 縮み画像のために、画像だけは見える所に来たら中身を頼む（Markdown・HTML・PDF・汎用ファイルは押した時に頼む）
     if c.kind == ObjKind::Image {
         ask_when_idle(st, sid, c);
@@ -207,6 +213,54 @@ pub(super) fn show(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid: &str, 
     });
 }
 
+/// プレビューのカード: アイコン＋題（長ければ詰める）＋小さな字（アーティファクト・取れなかった）＋右に「プレビュー」のボタン。
+/// 行を押すと右のパネルで出す（出せない幅では、そのまま開く）。
+fn preview_chip(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid: &str, c: &ObjCard) {
+    let fits = st.side_fits;
+    let label = tf("face.file_named", &[("name", &c.name)]);
+    let loading = c.state == ObjState::Loading;
+    skin.show_retro_tool_card(ui, |ui| {
+        let h = skin.tool_row_h().max(skin.hit());
+        let (rect, resp) = skin.line_row(ui, h, true, &label);
+        let resp = resp.on_hover_text(tr(if fits { "objv.hover_side" } else { "preview.hover" }));
+        // ボタンは行の後に置く＝重なる所はボタンが受ける
+        let mut right = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::right_to_left(egui::Align::Center)));
+        let button = skin.btn(&mut right, !loading, tr("preview.button"), BtnRole::Normal).on_hover_text(tr("preview.hover"));
+        if ui.is_rect_visible(rect) {
+            let icon = egui::pos2(rect.left() + 10.0, rect.center().y);
+            skin.paint_icon(ui.painter(), Icon::Monitor, icon, 14.0, skin.text_muted);
+            let x = rect.left() + 24.0;
+            let end = button.rect.left() - 8.0;
+            let small = egui::TextStyle::Small.resolve(ui.style());
+            let failed = matches!(c.state, ObjState::Failed(_));
+            let mut notes = Vec::new();
+            if c.artifact {
+                notes.push(tr("preview.artifact"));
+            }
+            if failed {
+                notes.push(tr("preview.failed"));
+            }
+            let note = (!notes.is_empty()).then(|| ui.painter().layout_no_wrap(notes.join(" · "), small.clone(), if failed { skin.danger } else { skin.text_faint }));
+            // 題が読めないほど狭ければ、小さな字のほうを出さない
+            let note = note.filter(|n| end - x - n.size().x - 8.0 >= 60.0);
+            let note_w = note.as_ref().map_or(0.0, |n| n.size().x + 8.0);
+            let mut job = egui::text::LayoutJob::simple_singleline(c.name.clone(), small, skin.text_main);
+            job.wrap = egui::text::TextWrapping::truncate_at_width((end - x - note_w).max(0.0));
+            let name = ui.painter().layout_job(job);
+            let nx = x + name.size().x + 8.0;
+            ui.painter().galley(egui::pos2(x, rect.center().y - name.size().y / 2.0), name, skin.text_main);
+            if let Some(n) = note {
+                ui.painter().galley(egui::pos2(nx, rect.center().y - n.size().y / 2.0), n, skin.text_faint);
+            }
+        }
+        if button.clicked() || (resp.clicked() && !fits && !loading) {
+            st.push(Action::ObjOpen { session: sid.to_owned(), oid: c.oid.clone() });
+        } else if resp.clicked() && fits {
+            st.open_object(sid, &c.oid);
+        }
+    });
+}
+
 /// 流れの中の画像の大きさ（点）。高さ `FLOW_IMG_H`・幅 `avail` に収め、小さな画像は大きくしない。
 fn flow_image_size(res: [usize; 2], avail: f32) -> egui::Vec2 {
     let (w, h) = (res[0].max(1) as f32, res[1].max(1) as f32);
@@ -222,6 +276,7 @@ pub(super) fn detail_body(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid:
         ObjKind::Markdown => markdown_body(ui, skin, st, sid, seq, c),
         ObjKind::Html | ObjKind::Pdf => open_body(ui, skin, st, sid, c),
         ObjKind::File => file_body(ui, skin, st, sid, c),
+        ObjKind::Preview => preview_body(ui, skin, st, sid, c),
     }
 }
 
@@ -341,6 +396,25 @@ fn open_body(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid: &str, c: &Ob
     let loading = c.state == ObjState::Loading;
     ui.horizontal_wrapped(|ui| {
         if skin.btn(ui, !loading, tr("objv.save_open"), BtnRole::Normal).on_hover_text(tr("objv.save_open_hover")).clicked() {
+            st.push(Action::ObjOpen { session: sid.to_owned(), oid: c.oid.clone() });
+        }
+        match &c.state {
+            ObjState::Loading => {
+                ui.label(RichText::new(tr("objv.loading")).small().color(skin.text_faint));
+            }
+            ObjState::Failed(why) => {
+                ui.add(egui::Label::new(RichText::new(tf("objv.fetch_fail", &[("why", &why.to_string())])).small().color(skin.danger)).wrap());
+            }
+            _ => {}
+        }
+    });
+}
+
+/// プレビュー: 「プレビュー」だけ（押した時だけ束を取り、ブラウザで開く・保存しない）。
+fn preview_body(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid: &str, c: &ObjCard) {
+    let loading = c.state == ObjState::Loading;
+    ui.horizontal_wrapped(|ui| {
+        if skin.btn(ui, !loading, tr("preview.button"), BtnRole::Normal).on_hover_text(tr("preview.hover")).clicked() {
             st.push(Action::ObjOpen { session: sid.to_owned(), oid: c.oid.clone() });
         }
         match &c.state {

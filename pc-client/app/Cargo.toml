@@ -29,6 +29,9 @@ serde_json = "1"
 toml = "1"
 # 添付: 貼った画像を PNG にする・選んだ画像の小さな画像（サムネイル）を作る
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "bmp", "webp"] }
+# プレビューの束（zip）の展開（deflate）と、道の乱数（OS の乱数）。どちらも lock に元からある物（png と core が使っている）
+miniz_oxide = "0.8"
+ring = "0.17"
 # サーバーと話す所（パッケージ名は core・ライブラリの名前は pc_core）
 pc_core = { package = "core", path = "../core" }
 # 添付: 📎 のファイル選び（Windows の標準の「開く」のウィンドウ）

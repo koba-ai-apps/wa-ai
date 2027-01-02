@@ -6501,12 +6501,12 @@ public final class RemoteActivity extends Activity {
             public Style.Pal pal() { return p; }
             public Typeface font() { return font; }
             public io.github.kobaaiapps.waai.core.Objs.Status status(Conv.Block b) {
-                return svc.objStatus(b.oid, b.osize);
+                return svc.objStatus(b.oid, b.okey);
             }
             public void renderBlocks(LinearLayout into, java.util.List<Md.Block> blocks) { RemoteActivity.this.renderBlocks(into, blocks); }
             public void open(Conv.Block b) {   // 押した時だけ（流れの中では頼まない）。種類ごとの行き先は openObj
                 touched();
-                io.github.kobaaiapps.waai.core.Objs.Status st = svc.objStatus(b.oid, b.osize);
+                io.github.kobaaiapps.waai.core.Objs.Status st = svc.objStatus(b.oid, b.okey);
                 if (st.state == io.github.kobaaiapps.waai.core.Objs.State.READY) {
                     objOpen.clear();
                     openObj(st.entry);
@@ -6515,8 +6515,8 @@ public final class RemoteActivity extends Activity {
                 String lid = svc.convBoard().lid;
                 if (lid == null) return;
                 String prev = objOpen.oid();
-                boolean asked = svc.objWant(lid, b.oid, b.okind, b.osize, true);
-                if (!objOpen.press(lid, b.oid, asked, svc.objStatus(b.oid, b.osize).state)) {   // 頼めなかった物は待ちに足さない（カードが「取り込み中」で張り付かない）
+                boolean asked = svc.objWant(lid, b.oid, b.okind, b.okey, true);
+                if (!objOpen.press(lid, b.oid, asked, svc.objStatus(b.oid, b.okey).state)) {   // 頼めなかった物は待ちに足さない（カードが「取り込み中」で張り付かない）
                     convNote(svc.objsOk() ? Msg.t("ra.obj_wait") : io.github.kobaaiapps.waai.core.Objs.errNote("stop"));
                     return;
                 }
@@ -6530,7 +6530,7 @@ public final class RemoteActivity extends Activity {
             public int dp(float v) { return RemoteActivity.this.dp(v); }
             public void want(Conv.Block b) {   // 画像は見える所に来たら頼む（カードの下に画像を出す・前に取れなかった物は押した時だけ）
                 String lid = svc == null ? null : svc.convBoard().lid;
-                if (lid != null && svc.objWant(lid, b.oid, b.okind, b.osize, false)) onObj(b.oid);
+                if (lid != null && svc.objWant(lid, b.oid, b.okind, b.okey, false)) onObj(b.oid);
             }
             public boolean canWant() { return svc != null && svc.objsOk(); }
             public void swap(Runnable change) {
@@ -6556,6 +6556,10 @@ public final class RemoteActivity extends Activity {
         }
         if (e.kind == 'm') {
             objDlg = ObjCard.read(objHost(), e);
+            return;
+        }
+        if (e.kind == 'w') {   // プレビュー: このアプリの中の隔離した WebView で動かす（端末のアプリへは渡さない）
+            openPreview(e, io.github.kobaaiapps.waai.core.PreviewPolicy.FIT, false);   // 開くたびに、外の部品は止まった状態から
             return;
         }
         if (e.kind == 'f') {
@@ -6602,6 +6606,53 @@ public final class RemoteActivity extends Activity {
         if (d != null && d.isShowing()) d.dismiss();
     }
 
+    // ---- プレビュー（種類 w）。回転などで画面を作り直す時は、開いていた物・幅・外の部品の許しを引き継いで開き直す（閉じれば忘れる）
+    private String pvOid;
+    private long pvSize;
+    private int pvWidth;
+    private boolean pvExternal;
+
+    private void openPreview(io.github.kobaaiapps.waai.core.Objs.Entry e, int width, boolean external) {
+        objDlg = PreviewDialog.show(new PreviewDialog.Host() {
+            public Context ctx() { return RemoteActivity.this; }
+            public Style.Pal pal() { return p; }
+            public Typeface font() { return font; }
+            public void touched() {   // 別のウィンドウの指は画面の担当を通らない＝ここで「触った」と数える
+                RemoteActivity.this.touched();
+                long t = SystemClock.uptimeMillis();
+                dim.touched(t);
+                if (keepIdle) keepIdleStep(t);
+            }
+        }, e, width, external);
+    }
+
+    /** 作り直す前に開いていたプレビューを、担当につながった画面で開き直す（受け取った中身がまだあれば）。 */
+    private void reshowPreview() {
+        String oid = pvOid;
+        pvOid = null;
+        if (oid == null || svc == null) return;
+        io.github.kobaaiapps.waai.core.Objs.Status st = svc.objStatus(oid, pvSize);
+        if (st.state == io.github.kobaaiapps.waai.core.Objs.State.READY && st.entry.kind == 'w') openPreview(st.entry, pvWidth, pvExternal);
+    }
+
+    /** 裏へ回った後に回した時も作り直すので、開いていればいつも控える（中身が担当に残っていなければ開き直さない）。この画面の欄は書き替えない。 */
+    private void savePreview(Bundle out) {
+        PreviewDialog d = objDlg instanceof PreviewDialog && objDlg.isShowing() ? (PreviewDialog) objDlg : null;
+        if (d == null && pvOid == null) return;   // pvOid＝前の作り直しの分をまだ開き直していなければ、それを引き継ぐ
+        out.putString("pvOid", d != null ? d.oid : pvOid);
+        out.putLong("pvSize", d != null ? d.size : pvSize);
+        out.putInt("pvWidth", d != null ? d.width() : pvWidth);
+        out.putBoolean("pvExternal", d != null ? d.external() : pvExternal);
+    }
+
+    private void restorePreview(Bundle b) {
+        if (b == null) return;
+        pvOid = b.getString("pvOid");
+        pvSize = b.getLong("pvSize");
+        pvWidth = b.getInt("pvWidth");
+        pvExternal = b.getBoolean("pvExternal");
+    }
+
     /**
      * 物の中身の様子が変わった（oid が null＝全部・つなぎ直した時）: そのカードの行だけ描き直す・押して待っていた物は来たら 1 回だけ開く
      * （押した時の会話をパネルに出している間だけ＝パネルを閉じた・会話を替えた・画面を離れた後は開かない）。
@@ -6630,7 +6681,7 @@ public final class RemoteActivity extends Activity {
                     break;
                 }
             }
-            io.github.kobaaiapps.waai.core.Objs.Status st = hit == null ? null : svc.objStatus(w, hit.osize);
+            io.github.kobaaiapps.waai.core.Objs.Status st = hit == null ? null : svc.objStatus(w, hit.okey);
             if (st == null) {
                 objOpen.clear();   // パネルに無い
             } else if (st.state == io.github.kobaaiapps.waai.core.Objs.State.READY) {
@@ -9759,6 +9810,7 @@ public final class RemoteActivity extends Activity {
         super.onSaveInstanceState(out);
         out.putInt("screenOverride", screenOverride);   // 「今映すか」の押した物は回しても残す
         if (isChangingConfigurations() && (termTurn || termShown())) out.putBoolean("termTurn", true);   // 回す＝開いていたターミナルを出し直す（裏へ回した後は渡さない）
+        savePreview(out);   // 回す＝開いていたプレビューも出し直す
         out.putBoolean("convShown", convShown() && !cvClosing);   // チャットを出したまま作り直す＝最初の描きからチャット
         if (noteOpen != null) {   // 通知から開く途中に回した＝行き先を引き継ぐ（待つ長さは数え直す）
             out.putString("noteOpenPc", noteOpen.pc);
@@ -10271,6 +10323,7 @@ public final class RemoteActivity extends Activity {
             showConvBoard(false);
         }
         termTurn = b != null && b.getBoolean("termTurn", false);   // 回す前に開いていたターミナル（担当につながったら reshowTerminal）
+        restorePreview(b);   // 回す前に開いていたプレビュー（担当につながったら reshowPreview）
         if (b == null) {
             takeNote(getIntent());   // PC からの通知を押して起きた（担当につながったら noteOpenStep が行き先へ・回して作り直した時は受けない）
         } else if (NoteOpen.valid(b.getString("noteOpenPc"), b.getString("noteOpenLid"))) {   // 開く途中に回した
@@ -10322,6 +10375,7 @@ public final class RemoteActivity extends Activity {
     protected void onStart() {
         super.onStart();
         started = true;
+        if (objDlg instanceof PreviewDialog) ((PreviewDialog) objDlg).resume();
         Style.embolden(getWindow().getDecorView());   // 離れている間に消えた分も、戻った時に必ず当て直す（太さが標準なら何もしない）
         Updater.setScreen(upScreen);
         keepIdle = false;   // 前に戻った＝触らない数えは下の dim.wake から
@@ -10383,6 +10437,7 @@ public final class RemoteActivity extends Activity {
         if (!isChangingConfigurations()) noteOpen = null;   // 裏へ回った＝通知から開く途中の物は捨てる（戻った時に古い行き先で替えない・回した時は引き継ぐ）
         closeTerminal(isChangingConfigurations());   // 裏へ回った＝PC のターミナルを閉じる（見えない間に開いたままにしない）・回す＝欄だけしまって作り直した画面で出し直す
         objOpen.clear();   // 裏へ行ったら、待っていた物は開かない
+        if (objDlg instanceof PreviewDialog) ((PreviewDialog) objDlg).pause();   // 裏で中のページを動かし続けない
         resumeCancel();   // 覚えは残す＝次に前に出た時に数え直す
         // 会話の中身を出したまま離れる＝戻った時は新しい流れが揃うまでこのまま見せる（担当は止まって流れを捨てる）
         if (!isChangingConfigurations() && convShown() && !cvClosing && !cvListing && cvNewKind == null && cvDrawnLid != null
@@ -10465,6 +10520,7 @@ public final class RemoteActivity extends Activity {
             restoreReplyText = null;
             if (vidSurface != null) svc.setVideoSurface(vidSurface);   // 動画を直に描く面（画面がまだ持っていれば）
             reshowTerminal();   // 回す前に開いていたターミナルを出し直す（印が無ければ何もしない）
+            reshowPreview();   // 回す前に開いていたプレビューを出し直す（無ければ何もしない）
             svc.setUi(new RemoteService.Ui() {
                 public boolean busy() {   // 映している・書いている・会話のパネルの間は USB の先へ替えずに聞く
                     // ⚙ を開いている間も（PC の並びの 2 回押しの途中で相手が替わらない）

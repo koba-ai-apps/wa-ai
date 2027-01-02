@@ -807,6 +807,7 @@ public final class Link {
         xfwdOk = false;   // 会話の転送（xfwd・同じ）
         sugOk = sugWhyOk = false;   // 入力欄の上の候補（sug・同じ）・候補が出ない訳（sugw・同じ）
         objsOk = objFileOk = slash2Ok = agyBoostOk = slash3Ok = cliNew3Ok = false;   // サーバーの objs・以前の objfile・以前の slash2・以前の agyboost・サーバーの slash3・サーバーの clinew3
+        previewOk = false;   // プレビュー（caps preview・同じ）
         permMarkOk = false;   // caps permmark（同じ）
         smetaOk = false;   // サーバーの smeta（新しい接続は caps を聞くまで言わない）
         projOk = false;    // サーバーの proj（同じ）
@@ -922,6 +923,7 @@ public final class Link {
     private volatile boolean ctxuOk;              // ctx の行の広い形（side 2・「ctx <番号> <使った|-> <ウィンドウ|-> <x|e|->」）
     private volatile boolean sideOk;              // 会話のサイドバーの行（side 1・ctx・todo・term）
     private volatile boolean objsOk, objFileOk, slash2Ok, agyBoostOk;   // 物の塊（sessions 11・co・oget）・SendUserFile の汎用ファイル（objfile）・CLI の会話にも「/」の一覧・Antigravity のオーケストラ（/boost・/swarm）
+    private volatile boolean previewOk;   // プレビュー（caps preview）
     private volatile boolean slash3Ok;   // Codex のアプリの会話にも「/」の一覧
     private volatile boolean cliNew3Ok;   // 新しい会話の画面の「/」（slash new:<種類>）と 📎
     private volatile boolean permMarkOk;  // サーバー caps permmark: 許可の答えに見せた問いの字の印を付けてよい
@@ -1039,6 +1041,11 @@ public final class Link {
     /** サーバーが SendUserFile の汎用ファイル（種類 f・objfile 1）を受けると言った（caps に objfile・objs と一緒の時だけ）。 */
     public boolean objFileOk() {
         return objFileOk;
+    }
+
+    /** サーバーがプレビュー（種類 w・preview 1）を受けると言った（caps に preview・objs と一緒の時だけ）。 */
+    public boolean previewOk() {
+        return previewOk;
     }
 
     /** CLI の会話へ文字を送れる（caps に clisay）。 */
@@ -1528,6 +1535,7 @@ public final class Link {
                         term2Ok = cp.contains("term2");             // ターミナル（admin の端末の接続だけ）
                         objsOk = cp.contains("objs");           // 物の塊（sessions 11・co・oget）
                         objFileOk = objsOk && cp.contains(Objs.CAP_FILE);   // SendUserFile の汎用ファイル（種類 f・objfile 1）
+                        previewOk = objsOk && cp.contains(Objs.CAP_PREVIEW);   // プレビュー（種類 w・preview 1）
                         slash2Ok = cp.contains("slash2");       // CLI の会話にも「/」の一覧
                         agyBoostOk = cp.contains("agyboost");   // Antigravity のオーケストラ
                         slash3Ok = cp.contains("slash3");       // Codex のアプリの会話にも「/」の一覧

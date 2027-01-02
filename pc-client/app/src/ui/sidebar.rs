@@ -497,7 +497,7 @@ fn object_detail(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid: &str, se
     });
     ui.add_space(skin.sp(6.0));
     ui.add(egui::Label::new(RichText::new(&c.name).strong().color(skin.text_main)).wrap());
-    ui.label(RichText::new(tf("common.pair", &[("a", &(c.kind.label()).to_string()), ("b", &(size_label(c.size)).to_string())])).small().color(skin.text_faint));
+    ui.label(RichText::new(tf("common.pair", &[("a", &(c.kind_label()).to_string()), ("b", &(size_label(c.size)).to_string())])).small().color(skin.text_faint));
     ui.add_space(skin.sp(6.0));
     objects::detail_body(ui, skin, st, sid, seq, c);
     if back {
@@ -539,6 +539,7 @@ fn object_row(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid: &str, c: &O
                     ObjKind::Html => "HTML",
                     ObjKind::Pdf => "PDF",
                     ObjKind::File => "FILE",
+                    ObjKind::Preview => "HTML",
                 };
                 let g = ui.painter().layout_no_wrap(short.to_owned(), egui::TextStyle::Small.resolve(ui.style()), skin.text_muted);
                 let pos = egui::Align2::CENTER_CENTER.align_size_within_rect(g.size(), thumb).min;
@@ -554,8 +555,8 @@ fn object_row(ui: &mut egui::Ui, skin: &Skin, st: &mut UiState, sid: &str, c: &O
         job.wrap = egui::text::TextWrapping::truncate_at_width(max_w);
         let name = ui.painter().layout_job(job);
         let note = match &c.state {
-            ObjState::Failed(why) => tf("side.obj_failed", &[("kind", &(c.kind.label()).to_string()), ("size", &(size_label(c.size)).to_string()), ("why", &(why).to_string())]),
-            _ => tf("common.pair", &[("a", &(c.kind.label()).to_string()), ("b", &(size_label(c.size)).to_string())]),
+            ObjState::Failed(why) => tf("side.obj_failed", &[("kind", &(c.kind_label()).to_string()), ("size", &(size_label(c.size)).to_string()), ("why", &(why).to_string())]),
+            _ => tf("common.pair", &[("a", &(c.kind_label()).to_string()), ("b", &(size_label(c.size)).to_string())]),
         };
         let mut job2 = egui::text::LayoutJob::simple_singleline(note, small, if matches!(c.state, ObjState::Failed(_)) { skin.danger } else { skin.text_faint });
         job2.wrap = egui::text::TextWrapping::truncate_at_width(max_w);

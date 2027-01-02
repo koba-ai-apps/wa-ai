@@ -483,6 +483,95 @@ class AdminWatchTest(TmpCase):
         self.kc()
         self.assertEqual([(k, kw["name"]) for k, kw in self.events], [("adminup", "x7pro")])
 
+    K2, K3 = bytes(range(60, 92)), bytes(range(100, 132))
+
+    def carry_watch(self):
+        self.assertTrue(pr.own_baseline(self.kc(), cfg={}, kpath=self.kp))
+        watch = pr.AdminWatch(lambda kind, **kw: self.events.append((kind, kw)), own=lambda keys: pr.own_names(keys, cfg={}, kpath=self.kp),
+                              carried=lambda: pr.carried_read(self.kp))
+        watch(self.kc())
+        self.kc.on_load = watch
+
+    def repair(self, key, name="x7pro"):
+        """本物の pair-commit で、同じ名前をつなぎ直す。"""
+        pp = self.p("pending.json")
+        pr._write_json({name: {"key": key.hex(), "addr": None, "until": 200.0}}, pp)
+        pr.pair_commit(name, path=self.kp, ppath=pp, clock=lambda: 100.0)
+        self.keys = pr.load_keys(self.kp)
+        self.save()
+        self.kc()
+
+    def names(self):
+        return [kw["name"] for _, kw in self.events]
+
+    def test_repair_same_name_is_log_only(self):
+        self.carry_watch()
+        self.repair(self.K2)
+        self.repair(self.K3)
+        self.assertTrue(self.kc()["x7pro"].admin)
+        self.assertEqual(self.events, [], "つなぎ直し＝知らせない（2 回続けても）")
+        self.assertTrue(any("つなぎ直しで admin の印を引き継いだ（x7pro）" in ln for ln in self.logs), self.logs)
+        with open(pr.carried_path(self.kp), encoding="utf-8") as f:
+            self.assertNotIn(self.K3.hex(), f.read(), "控えに鍵は書かない")
+
+    def test_swap_device_with_same_count_notifies(self):
+        """1 台外して別の端末を足した（admin の件数は同じ）＝黙らない。つなぎ直しと同時でも、新しい方だけは知らせる。"""
+        self.carry_watch()
+        del self.keys["x7pro"]
+        self.save(stranger=pr.Entry(self.K2, None, None, None, True))
+        self.kc()
+        self.assertEqual(self.names(), ["stranger"])
+
+    def test_direct_key_swap_under_same_name_notifies(self):
+        """keys.json を直に書き換えて同じ名前の鍵を差し替えた＝黙らない（前のつなぎ直しの控えが残っていても・その後でも）。"""
+        self.carry_watch()
+        self.save(x7pro=pr.Entry(self.K2, None, None, None, True))
+        self.kc()
+        self.assertEqual(self.names(), ["x7pro"])
+        self.repair(self.K3)
+        self.assertEqual(self.names(), ["x7pro"], "つなぎ直しは知らせない")
+        self.save(x7pro=pr.Entry(bytes(range(140, 172)), None, None, None, True))
+        self.kc()
+        self.assertEqual(self.names(), ["x7pro", "x7pro"], "控えと違う鍵＝知らせる")
+
+    def test_repair_and_new_admin_together_names_only_the_new_one(self):
+        self.carry_watch()
+        old = self.keys["x7pro"]
+        new = pr.Entry(self.K2, None, None, None, True)
+        pr.carried_note(self.keys, "x7pro", new, self.kp)
+        self.save(x7pro=new, stranger=pr.Entry(self.K3, None, None, None, True))
+        self.kc()
+        self.assertEqual(self.names(), ["stranger"])
+        self.assertNotEqual(old.key, new.key)
+
+    def test_note_is_not_written_for_another_phone_or_without_admin(self):
+        """通し番号の違うスマホ・admin でない鍵・初めての名前＝控えない。壊れた控え＝無いのと同じ。"""
+        a = pr.Entry(PHONE, None, "SERIALA", None, True)
+        for keys, new in (({"x7pro": a}, pr.Entry(self.K2, None, "SERIALB", None, True)),
+                          ({"x7pro": a}, pr.Entry(self.K2, None, "SERIALA", None, False)),
+                          ({}, pr.Entry(self.K2, None, "SERIALA", None, True))):
+            pr.carried_note(keys, "x7pro", new, self.kp)
+            self.assertEqual(pr.carried_read(self.kp), {})
+        pr.carried_note({"x7pro": a}, "x7pro", pr.Entry(self.K2, None, "SERIALA", None, True), self.kp)
+        self.assertEqual(list(pr.carried_read(self.kp)), ["x7pro"])
+        for bad in ("{", "[]", '{"x7pro": 1}', '{"x7pro": {"from": 1, "to": "a"}}'):
+            with open(pr.carried_path(self.kp), "w", encoding="utf-8") as f:
+                f.write(bad)
+            self.assertEqual(pr.carried_read(self.kp), {})
+
+    def test_pc_key_turned_into_full_admin_notifies(self):
+        """PC 版の鍵の admin（ターミナルだけ）から種類の印を消して全部の admin にした＝知らせる。逆（力が減る）は知らせない。"""
+        pc, full = pr.Entry(self.K2, None, None, None, True, "pc"), pr.Entry(self.K2, None, None, None, True)
+        self.save(**{"pc-beta": pc})
+        self.kc()
+        del self.events[:]
+        self.save(**{"pc-beta": full})
+        self.kc()
+        self.assertEqual(self.names(), ["pc-beta"])
+        self.save(**{"pc-beta": pc})
+        self.kc()
+        self.assertEqual(self.names(), ["pc-beta"])
+
     def test_notifier_adminup_toasts_and_throttles_by_text(self):
         sent, toasts = [], []
         n = pr.Notifier({}, send=lambda *a: sent.append(a), toast=lambda *a: toasts.append(a), clock=lambda: 100.0, pc="開発")

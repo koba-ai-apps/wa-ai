@@ -1750,6 +1750,10 @@ impl PcState {
         if caps.can_objfile() {
             self.send(proto::CMD_OBJFILE_ON, out);
         }
+        // HTML・アーティファクトをプレビューの束（種類 `w`）で受ける（言わないサーバーへは送らない＝HTML は今まで通り種類 `h`）
+        if caps.can_preview() {
+            self.send(proto::CMD_PREVIEW_ON, out);
+        }
         if caps.can_cbq() {
             self.send(proto::CMD_CBQ_ON, out);
         }

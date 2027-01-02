@@ -51,7 +51,7 @@
 ### PC とスマホに残る物
 | 場所 | 残る物 |
 |---|---|
-| PC: `%USERPROFILE%\.waai`（サーバー） | 連携の鍵と証明書、設定、記録（ログ）、預かって送る前の文、質問や許可の情報、会話の整理（プロジェクト・名前・アーカイブ）、スマホから送った要望、連携した端末がつないだ事のあるネットワーク（住所の頭。初めての接続を通知するため） |
+| PC: `%USERPROFILE%\.waai`（サーバー） | 連携の鍵と証明書、設定、記録（ログ）、AI が作った画面の見本とアーティファクトの控え（プレビュー用・合計 300MB まで・古い物から消えます）、預かって送る前の文、質問や許可の情報、会話の整理（プロジェクト・名前・アーカイブ）、スマホから送った要望、連携した端末がつないだ事のあるネットワーク（住所の頭。初めての接続を通知するため） |
 | PC: `%USERPROFILE%\.waai`（PC 版） | 設定、登録（鍵は暗号化）、**書きかけの文**、**「後で送る」の文**、異常終了の記録（時刻・版・落ちた場所だけ）、既読の位置、画面の並び、追加した書体や見た目 |
 | PC: そのほか | 添付して送ったファイル、各 AI ツールの会話の記録 |
 | スマホ | 接続先と鍵、設定、書きかけの文、異常終了の記録（時刻・版・機種・落ちた場所だけ）、既読の位置、受け取ったファイルの一時保存、「ダウンロード」の `Wa-Ai` フォルダに保存したファイル |
@@ -102,7 +102,7 @@ For API keys in environment variables, only their presence is checked. Usage que
 Wa-Ai reads the chat records that AI tools keep on your PC and sends them to your paired devices. This includes Antigravity's chat records (add `"conv_antigravity": false` to `config.json` to stop that). Reading Orca's internal records is off by default.
 
 ### What stays on your devices
-- **PC, `%USERPROFILE%\.waai` (server)**: keys and certificate, settings, logs, messages held for later delivery, question and permission data, chat organisation, feedback sent from the phone, and the networks each linked device has connected from (address prefix, used to notify you about a new one).
+- **PC, `%USERPROFILE%\.waai` (server)**: keys and certificate, settings, logs, copies of mock-ups and artifacts made by the AI (for previews, up to 300 MB in total, oldest removed first), messages held for later delivery, question and permission data, chat organisation, feedback sent from the phone, and the networks each linked device has connected from (address prefix, used to notify you about a new one).
 - **PC, same folder (desktop app)**: settings, connections (keys encrypted), **unsent drafts**, **"send later" messages**, crash records (time, version and code location only), read positions, layout, added fonts and themes.
 - **PC, elsewhere**: files you attached, and each AI tool's own records.
 - **Phone**: connections and keys, settings, drafts, crash records (time, version, model and code location only), read positions, temporary copies of received files, files saved to `Download/Wa-Ai`.

@@ -67,11 +67,13 @@ pub struct ObjXfer {
 impl Conv {
     /// `co` を 1 つ取り込む（同じ oid は 1 つ・通し番号の順）。
     pub fn put_obj(&mut self, r: proto::ObjRef) {
-        // 大きさが前に取った時と変わった物は、古い中身を捨てる（Loading は運び中＝そのまま）
+        // 大きさが前に取った時と変わった物は、古い中身を捨てる（Loading は運び中＝そのまま）。
+        // プレビューの束は、書き直しても同じ大きさになり得る（色を替えただけ等）＝時刻が変わった時も捨てる
+        let rewritten = r.kind == proto::ObjKind::Preview && self.objs.iter().any(|o| o.oid == r.oid && o.ms != r.ms);
         if let Some(slot) = self.obj_st.get_mut(&r.oid) {
-            if slot.co_size != r.size {
+            if slot.co_size != r.key || rewritten {
                 if matches!(slot.st, ObjSt::Loading) {
-                    slot.co_size = r.size;
+                    slot.co_size = r.key;
                 } else {
                     self.obj_st.remove(&r.oid);
                 }
@@ -117,7 +119,7 @@ impl Conv {
         self.objs
             .iter()
             .map(|o| {
-                let state = match self.obj_st.get(&o.oid).filter(|s| s.co_size == o.size).map(|s| &s.st) {
+                let state = match self.obj_st.get(&o.oid).filter(|s| s.co_size == o.key).map(|s| &s.st) {
                     None => m::ObjState::Idle,
                     Some(ObjSt::Loading) => m::ObjState::Loading,
                     Some(ObjSt::Ready(b, _)) => m::ObjState::Ready(m::ObjBytes(b.clone())),
@@ -129,8 +131,9 @@ impl Conv {
                     proto::ObjKind::Html => m::ObjKind::Html,
                     proto::ObjKind::Pdf => m::ObjKind::Pdf,
                     proto::ObjKind::File => m::ObjKind::File,
+                    proto::ObjKind::Preview => m::ObjKind::Preview,
                 };
-                m::Block { seq: o.seq, ms: o.ms as i64, kind: m::BlockKind::Object(m::ObjCard { oid: o.oid.clone(), kind, name: o.name.clone(), size: o.size, state }) }
+                m::Block { seq: o.seq, ms: o.ms as i64, kind: m::BlockKind::Object(m::ObjCard { oid: o.oid.clone(), kind, name: o.name.clone(), size: o.size, state, artifact: o.artifact }) }
             })
             .collect()
     }
@@ -208,7 +211,10 @@ impl PcState {
                 self.obj_pump(now, out);
                 return;
             };
-            let (co_size, kind, name) = (co.size, co.kind, co.name.clone());
+            // プレビューで中身の印が来ている時は、届いた中身そのものの印で控える（運ぶ間に書き直されても、古い物を今の物と取り違えない）
+            let marked = co.kind == proto::ObjKind::Preview && co.key != co.size;
+            let got = sha.get(..16).filter(|_| marked).and_then(|h| u64::from_str_radix(h, 16).ok());
+            let (co_size, kind, name) = (got.unwrap_or(co.key), co.kind, co.name.clone());
             c.obj_st.insert(oid.to_owned(), ObjSlot { co_size, st: ObjSt::Ready(bytes.clone(), order) });
             c.obj_trim(oid, max);
             c.dirty = true;
@@ -271,7 +277,7 @@ impl PcState {
         self.obj_tries.remove(&(lid.to_owned(), oid.to_owned()));
         let waited = self.obj_after.remove(&(lid.to_owned(), oid.to_owned())).is_some();
         if let Some(c) = self.convs.get_mut(lid) {
-            let co_size = c.objs.iter().find(|o| o.oid == oid).map(|o| o.size).unwrap_or(0);
+            let co_size = c.objs.iter().find(|o| o.oid == oid).map(|o| o.key).unwrap_or(0);
             c.obj_st.insert(oid.to_owned(), ObjSlot { co_size, st: ObjSt::Failed(why.clone(), link) });
             c.dirty = true;
         }
@@ -289,7 +295,7 @@ impl PcState {
         let Some(o) = self.convs.get(lid).and_then(|c| c.objs.iter().find(|o| o.oid == oid)).cloned() else {
             return vec![band(tr("obj.gone"), false)];
         };
-        let slot = self.convs.get(lid).and_then(|c| c.obj_st.get(oid)).filter(|s| s.co_size == o.size).map(|s| s.st.clone());
+        let slot = self.convs.get(lid).and_then(|c| c.obj_st.get(oid)).filter(|s| s.co_size == o.key).map(|s| s.st.clone());
         match slot {
             Some(ObjSt::Ready(bytes, _)) => {
                 if let Some(a) = after {
@@ -308,14 +314,14 @@ impl PcState {
         let can = self.conn == Conn::Up && self.caps.as_ref().is_some_and(|c| c.can_objs());
         if !can {
             // つながっていない・古いサーバー: カードに訳を出す（つなぎ直したら「まだ頼んでいない」に戻る）
-            self.set_obj_failed(lid, oid, o.size, tr("obj.cant_now").to_owned(), true);
+            self.set_obj_failed(lid, oid, o.key, tr("obj.cant_now").to_owned(), true);
             if after.is_some() {
                 out.push(band(tr("obj.cant_fetch"), false));
             }
             return out;
         }
         if let Some(c) = self.convs.get_mut(lid) {
-            c.obj_st.insert(oid.to_owned(), ObjSlot { co_size: o.size, st: ObjSt::Loading });
+            c.obj_st.insert(oid.to_owned(), ObjSlot { co_size: o.key, st: ObjSt::Loading });
             c.dirty = true;
         }
         self.dirty = true;
@@ -407,6 +413,7 @@ pub(super) fn obj_kind(k: proto::ObjKind) -> m::ObjKind {
         proto::ObjKind::Html => m::ObjKind::Html,
         proto::ObjKind::Pdf => m::ObjKind::Pdf,
         proto::ObjKind::File => m::ObjKind::File,
+        proto::ObjKind::Preview => m::ObjKind::Preview,
     }
 }
 
@@ -598,7 +605,11 @@ impl ObjFiles {
     }
 
     /// `Effect::ObjFile` を行う。帯に出す字と成功か、保存した道（成功時）を返す。HTML は頭に CSP を足して書く・保存した物には「インターネットから」の印を付ける。
+    /// プレビューの束はここでは扱わない（記憶の中だけに持つ＝ディスクへ書かない・`preview::Previews` が開く）。
     pub fn run_with_path(&self, kind: m::ObjKind, name: &str, bytes: &[u8], after: ObjAfter) -> (String, bool, Option<PathBuf>) {
+        if kind == m::ObjKind::Preview {
+            return (tf("preview.fail", &[("e", tr("preview.err_broken"))]), false, None);
+        }
         let file_name = file_name_for(kind, name, bytes);
         let written;
         let bytes = if kind == m::ObjKind::Html && after == ObjAfter::Open {
@@ -1128,6 +1139,82 @@ mod tests {
         assert_eq!(std::fs::read(p2.unwrap()).unwrap(), b"v2");
         assert_eq!(std::fs::read(p3.unwrap()).unwrap(), b"v3");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn hello_declares_preview_only_when_server_advertises_preview_and_an_html_stays_as_before_without_it() {
+        let now = Instant::now();
+        let mut old_pc = PcState::new("pc1", "自宅", now);
+        old_pc.on_event(Event::State(State::Up), now);
+        let mut c = caps_objs();
+        c.0.push("objfile".into());
+        let fx_old = old_pc.on_event(Event::Msg(Msg::Caps(c.clone())), now);
+        assert!(!sends(&fx_old).iter().any(|s| s.starts_with("preview")), "古い受け口へは言わない: {:?}", sends(&fx_old));
+
+        let mut new_pc = PcState::new("pc1", "自宅", now);
+        new_pc.on_event(Event::State(State::Up), now);
+        c.0.push("preview".into());
+        let fx_new = new_pc.on_event(Event::Msg(Msg::Caps(c)), now);
+        assert_eq!(sends(&fx_new).iter().filter(|s| *s == proto::CMD_PREVIEW_ON).count(), 1);
+        // 種類 `h`（古いサーバー）は今まで通り HTML のカード・保存して開くと CSP の meta を足して書く
+        let mut pc = objs_ready(now);
+        msg(&mut pc, co(1, 2, OID1, "h", 50, "report.html"), now);
+        assert_eq!(objs_of(&pc)[0].kind, m::ObjKind::Html);
+    }
+
+    #[test]
+    fn a_preview_bundle_is_fetched_with_oget_handed_to_the_bridge_and_never_written_to_disk() {
+        use crate::preview::zip::make;
+        let now = Instant::now();
+        let mut pc = objs_ready(now);
+        let meta = br#"{"v":1,"title":"t","entry":"index.html","url":"","ext":0,"kind":"artifact"}"#;
+        let bundle = make::zip(&[make::file("_waai.json", meta), make::file("index.html", b"<p>x</p>")]);
+        msg(&mut pc, co(1, 2, OID1, "w", bundle.len() as u64, "mock"), now);
+        assert!(!objs_of(&pc)[0].artifact, "欄 `a` が無ければ HTML");
+        msg(&mut pc, proto::parse(&format!("co 1 2 2000 {OID1} w {} {} a", bundle.len(), b64("mock"))).expect("co の行"), now);
+        let card = objs_of(&pc).remove(0);
+        assert_eq!((card.kind, card.artifact, card.kind.auto_fetch()), (m::ObjKind::Preview, true, false), "取る前からアーティファクトと分かる・押すまで取らない");
+        let fx = pc.act_obj(LID, OID1, Some(ObjAfter::Open), now);
+        assert_eq!(sends(&fx), vec![format!("oget {LID} {OID1}")]);
+        let fx = deliver(&mut pc, OID1, &bundle, None, now);
+        assert_eq!(files(&fx), vec![(m::ObjKind::Preview, "mock".to_owned(), bundle.clone(), ObjAfter::Open)]);
+        // 取れている束はもう頼まず、押すたびに開く
+        let fx = pc.act_obj(LID, OID1, Some(ObjAfter::Open), now);
+        assert!(sends(&fx).is_empty() && files(&fx).len() == 1);
+        // 同じ `co` がもう一度来ても控えは残る・書き直し（同じ大きさ・違う時刻）は取り直す
+        msg(&mut pc, co(1, 2, OID1, "w", bundle.len() as u64, "mock"), now);
+        assert!(matches!(state_of(&pc, OID1), m::ObjState::Ready(_)));
+        msg(&mut pc, co(1, 6, OID1, "w", bundle.len() as u64, "mock"), now);
+        assert_eq!(state_of(&pc, OID1), m::ObjState::Idle);
+        // 大きさも時刻も同じで、中身の印だけ違う（隣の css だけ直した）＝取り直す
+        let marked = |seq: u64, mark: &str| proto::parse(&format!("co 1 {seq} 6000 {OID1} w {} {} {mark}", bundle.len(), b64("mock"))).expect("co の行");
+        let real = proto::sha256_hex(&bundle)[..16].to_owned();
+        msg(&mut pc, marked(7, &real), now);
+        pc.act_obj(LID, OID1, Some(ObjAfter::Open), now);
+        deliver(&mut pc, OID1, &bundle, None, now);
+        assert!(matches!(state_of(&pc, OID1), m::ObjState::Ready(_)));
+        msg(&mut pc, marked(8, &real), now);
+        assert!(matches!(state_of(&pc, OID1), m::ObjState::Ready(_)), "同じ印なら控えを使う");
+        msg(&mut pc, marked(9, "f123456789abcdef"), now);
+        assert_eq!(state_of(&pc, OID1), m::ObjState::Idle);
+        // 運んでいる間に書き直された＝届いた物は古い（次に押した時に取り直す）
+        msg(&mut pc, marked(10, &real), now);
+        pc.act_obj(LID, OID1, Some(ObjAfter::Open), now);
+        msg(&mut pc, marked(11, "0123456789abcde0"), now);
+        pc.act_obj(LID, OID1, Some(ObjAfter::Open), now);
+        let fx = deliver(&mut pc, OID1, &bundle, None, now);
+        assert_eq!(files(&fx).len(), 1, "届いた物は開く");
+        assert_eq!(state_of(&pc, OID1), m::ObjState::Idle, "今の物としては控えない");
+        // 保存の道へ来ても、ディスクへは書かない
+        let root = scratch("preview");
+        let opened = Arc::new(Mutex::new(0));
+        let rec = opened.clone();
+        let files = ObjFiles { temp: root.join("temp"), downloads: root.join("dl"), open: Arc::new(move |_| { *rec.lock().unwrap() += 1; Ok(()) }) };
+        for after in [ObjAfter::Open, ObjAfter::Save] {
+            let (_, ok, path) = files.run_with_path(m::ObjKind::Preview, "mock", &bundle, after);
+            assert!(!ok && path.is_none());
+        }
+        assert!(!root.exists() && *opened.lock().unwrap() == 0);
     }
 
     #[test]

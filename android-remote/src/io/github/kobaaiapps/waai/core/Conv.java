@@ -243,6 +243,10 @@ public final class Conv {
          * 印が無い・知らない印＝ふつうの発言。サーバーの「cbq &lt;番&gt; &lt;通し&gt;」の行（{@link Conv#cbq}）で付く（{@link Board#markQueued}）。
          */
         public boolean queued;
+        /** プレビュー（種類 w）の物がアーティファクトか（co の印・{@link Objs#co}）。 */
+        public boolean artifact;
+        /** 覚えた中身が今の物かを照らす値（大きさ・種類 w は co の中身の印＝同じ大きさの書き直しも見分ける）。 */
+        public long okey;
 
         Block(int gen, long seq, char kind, long ms, String text) {
             this.gen = gen;
@@ -265,6 +269,7 @@ public final class Conv {
             this.oid = oid;
             this.okind = okind;
             this.osize = osize;
+            this.okey = osize;
         }
 
         /** 物の塊か。 */
@@ -2142,7 +2147,7 @@ public final class Conv {
                 for (int i = 0; i < blocks.size(); i++) {
                     Block o = blocks.get(i);
                     if (!o.isObj() || !b.oid.equals(o.oid)) continue;
-                    if (o.osize == b.osize && o.okind == b.okind) return false;
+                    if (o.osize == b.osize && o.okey == b.okey && o.okind == b.okind) return false;
                     blocks.remove(i);
                     break;
                 }

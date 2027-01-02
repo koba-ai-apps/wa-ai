@@ -2,6 +2,7 @@
 //!
 //! - `co <番> <通し> <時刻ms> <oid> <種類> <大きさ> <名前b64url>` … 物の塊（**中身は載せない**）。`<番>`・`<通し>` は `cb` と同じ数え方。
 //!   同じ物は同じ oid（12 桁の小文字の 16 進）＝同じ oid が再び来たら、新しい大きさ・時刻に置き換える。
+//!   種類 `w` だけは後ろに欄が増え得る: `a`＝アーティファクト（無ければ HTML・知らない欄は読み捨てる）。
 //! - `oput <会話> <oid> <大きさ> <種類> <名前b64url>` → `odat <oid> <位置> <中身b64url>` … → `oend <oid> <sha256>` … `oget` への返事（中身）。
 //! - `oerr <会話> <oid> <語>` … 取れない時（`oput` の前に来る）。
 //!
@@ -24,11 +25,17 @@ pub enum ObjKind {
     Pdf,
     /// `f` 汎用ファイル（SendUserFile・caps `objfile`）。
     File,
+    /// `w` プレビュー（HTML・アーティファクトの zip の束・caps `preview`・`preview 1` を言った接続だけに来る）。
+    Preview,
 }
 
 /// `objfile 1`／`objfile 0`: SendUserFile の汎用ファイル（種類 `f`）を受ける宣言。
 pub const CMD_OBJFILE_ON: &str = "objfile 1";
 pub const CMD_OBJFILE_OFF: &str = "objfile 0";
+
+/// `preview 1`／`preview 0`: HTML・アーティファクトをプレビューの束（種類 `w`）で受ける宣言。
+pub const CMD_PREVIEW_ON: &str = "preview 1";
+pub const CMD_PREVIEW_OFF: &str = "preview 0";
 
 impl ObjKind {
     pub fn from_char(c: &str) -> Option<ObjKind> {
@@ -38,6 +45,7 @@ impl ObjKind {
             "h" => Some(ObjKind::Html),
             "p" => Some(ObjKind::Pdf),
             "f" => Some(ObjKind::File),
+            "w" => Some(ObjKind::Preview),
             _ => None,
         }
     }
@@ -49,6 +57,7 @@ impl ObjKind {
             ObjKind::Html => 'h',
             ObjKind::Pdf => 'p',
             ObjKind::File => 'f',
+            ObjKind::Preview => 'w',
         }
     }
 }
@@ -65,6 +74,10 @@ pub struct ObjRef {
     /// 元の大きさ（バイト・画像は縮める前）。
     pub size: u64,
     pub name: String,
+    /// アーティファクト（種類 `w` の後ろの欄 `a`）。
+    pub artifact: bool,
+    /// 取れた中身が今の物かを照らす値（大きさ・種類 `w` は後ろの欄の中身の印＝同じ大きさの書き直しも見分ける）。
+    pub key: u64,
 }
 
 /// サーバーが 1 つの物として運ぶ大きさの上限（PDF の 20MB＋余裕・サーバーの `OBJ_*` と同じ桁）。これを越える `oput` は断る。
@@ -104,7 +117,10 @@ fn obj_name(b64: &str) -> Option<String> {
     if b64.len() > 1200 {
         return None;
     }
-    let t = unb64(b64)?;
+    clean_name(&unb64(b64)?)
+}
+
+fn clean_name(t: &str) -> Option<String> {
     let cleaned: String = t.chars().take(100).map(|c| if c.is_control() { ' ' } else { c }).collect();
     let cleaned = cleaned.trim().to_owned();
     (!cleaned.is_empty()).then_some(cleaned)
@@ -112,18 +128,32 @@ fn obj_name(b64: &str) -> Option<String> {
 
 /// `co …`。
 pub fn parse_co(p: &[&str]) -> Option<Msg> {
-    if p.len() != 8 || !valid_oid(p[4]) {
+    if p.len() < 8 || !valid_oid(p[4]) {
         return None;
     }
-    Some(Msg::Obj(ObjRef {
-        epoch: epoch_of(p[1])?,
-        seq: num(p[2])?,
-        ms: num(p[3])?,
-        oid: p[4].to_owned(),
-        kind: ObjKind::from_char(p[5])?,
-        size: num(p[6])?,
-        name: obj_name(p[7])?,
-    }))
+    let kind = ObjKind::from_char(p[5])?;
+    // 後ろの欄を足してよいのは `w` だけ（ほかの種類は今まで通りの形だけ）
+    if p.len() > 8 && kind != ObjKind::Preview {
+        return None;
+    }
+    let mut artifact = p[8..].contains(&"a");
+    let name = if kind == ObjKind::Preview {
+        // 題には制御の字が入らない約束＝タブで区切って欄を足した形（`題⇥a`）で来ても同じに読む
+        if p[7].len() > 1200 {
+            return None;
+        }
+        let text = unb64(p[7])?;
+        let mut fields = text.split('\t');
+        let title = fields.next().unwrap_or("");
+        artifact |= fields.any(|f| f == "a");
+        clean_name(title)?
+    } else {
+        obj_name(p[7])?
+    };
+    let size = num(p[6])?;
+    let mark = |f: &&&str| f.len() == 16 && f.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c));
+    let key = p[8..].iter().find(mark).and_then(|f| u64::from_str_radix(f, 16).ok()).unwrap_or(size);
+    Some(Msg::Obj(ObjRef { epoch: epoch_of(p[1])?, seq: num(p[2])?, ms: num(p[3])?, oid: p[4].to_owned(), kind, size, name, artifact, key }))
 }
 
 /// `oput <会話> <oid> <大きさ> <種類> <名前b64url>`。

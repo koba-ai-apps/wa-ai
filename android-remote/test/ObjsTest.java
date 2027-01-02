@@ -125,6 +125,13 @@ public class ObjsTest {
                 "cb 3 17 a 1 " + b64("a")}) {
             eq(null, Objs.co(bad), "形の違う co は読まない: " + bad);
         }
+        String wl = "co 3 17 1 " + id + " w 540 " + b64("題");
+        Conv.Block w1 = Objs.co(wl + " 0123456789abcdef"), w2 = Objs.co(wl + " a f123456789abcdef"), w0 = Objs.co(wl);
+        eq(540L, w1.osize, "印があっても大きさはそのまま");
+        ok(w1.okey != w2.okey && w1.okey > 0 && w2.okey > 0, "同じ大きさでも中身の印が違えば別の物");
+        ok(!w1.artifact && w2.artifact, "印は「a」と取り違えない");
+        eq(540L, w0.okey, "印の無い受け口では大きさで照らす");
+        eq(5L, Objs.co("co 3 17 1 " + id + " m 5 .").okey, "ほかの種類は大きさ");
         ok(Objs.co("co 3 17 1 " + id + " m 5 .") != null, "名前が空（.）でも読める");
         eq("名前なし", Objs.co("co 3 17 1 " + id + " m 5 .").text, "空の名前");
         eq("a.png", Objs.co("co 3 17 1 " + id + " i 5 " + b64("C:\\x\\y/a.png")).text, "道の区切りより後ろだけ出す");

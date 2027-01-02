@@ -1255,6 +1255,8 @@ pub enum ObjKind {
     Html,
     Pdf,
     File,
+    /// HTML・アーティファクトのプレビュー（zip の束・記憶の中だけに持ち、ブラウザで安全な表示にして開く）。
+    Preview,
 }
 
 impl ObjKind {
@@ -1266,6 +1268,7 @@ impl ObjKind {
             ObjKind::Html => "HTML",
             ObjKind::Pdf => "PDF",
             ObjKind::File => t("obj.file"),
+            ObjKind::Preview => "HTML",
         }
     }
     /// 保存する時の拡張子（名前の拡張子は信じない＝種類で決める。画像は中身、File は許す拡張子の表から）。
@@ -1276,6 +1279,8 @@ impl ObjKind {
             ObjKind::Html => "html",
             ObjKind::Pdf => "pdf",
             ObjKind::File => "bin",
+            // プレビューの束は保存しない
+            ObjKind::Preview => "zip",
         }
     }
     /// 見える所に来たら自動で中身を取る種類（小さい画像・Markdown）。HTML・PDF・File は押した時だけ取る。
@@ -1324,6 +1329,15 @@ pub struct ObjCard {
     /// 元の大きさ（バイト）。
     pub size: u64,
     pub state: ObjState,
+    /// プレビューがアーティファクト（サーバーが `co` で言う・取る前から分かる）。
+    pub artifact: bool,
+}
+
+impl ObjCard {
+    /// カードに出す種類の字（アーティファクトと分かった物は「アーティファクト」）。
+    pub fn kind_label(&self) -> &'static str {
+        if self.artifact { t("preview.artifact") } else { self.kind.label() }
+    }
 }
 
 /// 物の大きさの字（「12 KB」「1.3 MB」）。

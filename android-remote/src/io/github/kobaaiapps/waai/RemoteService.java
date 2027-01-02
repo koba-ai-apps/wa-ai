@@ -1875,6 +1875,10 @@ public final class RemoteService extends Service {
                 return l.objFileOk();
             }
 
+            public boolean preview() {   // プレビュー
+                return l.previewOk();
+            }
+
             public boolean slash2() {
                 return l.slash2Ok();
             }
@@ -3420,6 +3424,7 @@ public final class RemoteService extends Service {
     private int cliAcpWhich = -1, cliAcpConn = -1;   // cliacp 1 を言った道・接続の番（接続ごとに 1 回）
     private int cliCapWhich = -1, cliCapConn = -1;   // clicap 1 を言った道・接続の番（接続ごとに 1 回・sessions より先）
     private int objFileWhich = -1, objFileConn = -1;   // objfile 1 を言った道・接続の番（接続ごとに 1 回・watch より先）
+    private int previewWhich = -1, previewConn = -1;   // preview 1 を言った道・接続の番（同じ）
     private int sideWhich = -1, sideConn = -1;   // side 1 を言った道・接続の番（接続ごとに 1 回）
     private int srvqWhich = -1, srvqConn = -1;   // サーバーの預かり: srvq 1 を言った道・接続の番（接続ごとに 1 回）
     private final io.github.kobaaiapps.waai.core.SrvQ.Store srvqStore = new io.github.kobaaiapps.waai.core.SrvQ.Store();   // サーバーの預かりの今（全部の会話）
@@ -5084,6 +5089,7 @@ public final class RemoteService extends Service {
             projSay(which, conn);
             cliCapSay(which, conn);
             objFileSay(which, conn);
+            previewSay(which, conn);   // プレビュー
             cliAcpSay(which, conn);
             sideSay(which, conn);
             cliAllSay(which, conn);
@@ -5107,6 +5113,7 @@ public final class RemoteService extends Service {
         boolean cl = out.canCli();
         if (!cliCapSay(which, conn)) return;   // clicap 1（sessions より先・cliacp 1 より先＝cli kinds の後に cap の行が来る）
         if (!objFileSay(which, conn)) return;   // objfile 1（watch より先＝初回の読み込みから種類 f を受ける）
+        if (!previewSay(which, conn)) return;   // preview 1（watch より先＝初回の読み込みから種類 w を受ける）
         if (out.conv("sessions " + (convOpen ? (cl ? (out.canObjs() ? "11" : out.canCliAuth2() ? "10" : out.canCliAuth() ? "9" : out.canCliAgy() ? "8" : "7") : out.canNativeNote() ? "6" : out.canNativeSay() ? "5" : out.canNative() ? "4" : ag ? (out.canAgentFiles() ? "3" : "2") : "1")
                 : "0")) != Out.Res.OK
                 || out.conv("watch " + (convOpen && convWant != null ? convWant : "-")) != Out.Res.OK
@@ -5494,6 +5501,21 @@ public final class RemoteService extends Service {
         }
         objFileWhich = which;
         objFileConn = conn;
+        return true;
+    }
+
+    /** プレビュー: {@link #objFileSay} と同じ形で、サーバーが preview を言う接続へ preview 1 を接続ごとに 1 回言う（言っていない接続には HTML が種類 h で来る）。 */
+    private boolean previewSay(int which, int conn) {
+        if (!convOpen || !out.canPreview() || previewWhich == which && previewConn == conn) return true;
+        long now = SystemClock.uptimeMillis();
+        if (!io.github.kobaaiapps.waai.core.ConvSay.gapOk(now, convTryFailAt)) return false;
+        if (out.conv(io.github.kobaaiapps.waai.core.Objs.CMD_PREVIEW_ON) != Out.Res.OK) {
+            convWhyLast = "send";
+            convTryFailAt = now;
+            return false;
+        }
+        previewWhich = which;
+        previewConn = conn;
         return true;
     }
 

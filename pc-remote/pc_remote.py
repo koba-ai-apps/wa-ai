@@ -85,11 +85,13 @@ import functools
 import glob
 import hashlib
 import hmac
+import io
 import ipaddress
 import itertools
 import json
 import math
 import os
+import posixpath
 import queue
 import re
 import secrets
@@ -106,6 +108,9 @@ import types
 import uuid
 import traceback
 import unicodedata
+import zipfile
+import zlib
+from html.parser import HTMLParser
 
 import pcr_defaults   # 組む時に決まる値（LAN の範囲・配布サーバー・パッケージ名・置き場・Slack）は1か所
 
@@ -1545,10 +1550,15 @@ class AdminWatch:
     own＝鍵の表 → 自分の端末の名前の組（own_names・None＝誰も自分の端末でない）。知らせるのは自分の端末でない鍵に
     admin が付いた時（自分の端末でない admin の組に新しい名前が入った時＝鍵を入れ替えて自分の端末でなくなった admin も）だけ。自分の端末だけの増えは記録の 1 行。"""
 
-    def __init__(self, notify, own=None):
+    # つなぎ直し: 鍵は名前でなく印（own_mark）まで比べる＝同じ名前で鍵を差し替えた admin も「増えた」。ただし carried＝pair の道が書いた
+    # 引き継ぎの控え（carried_read）が、前に見た admin の鍵の印 → 今の鍵の印とちょうど合う時だけ、記録の 1 行で済ませる。
+    # 控えは keys.json と同じ所＝own-devices.json と同じく守りの境ではない（この PC で動く物は両方を書き換えられる）。
+
+    def __init__(self, notify, own=None, carried=None):
         self.notify = notify
         self.own = own
-        self.seen = None   # 前に見た (admin の組 {名前: kind}, その内の自分の端末でない名前の組)
+        self.carried = carried
+        self.seen = None   # 前に見た (admin の組 {名前: (鍵の印, 全部の admin か)}, その内の自分の端末でない名前の組)
         self.lock = threading.Lock()
 
     def __call__(self, keys):
@@ -1560,12 +1570,21 @@ class AdminWatch:
             except Exception as e:   # noqa: BLE001 — 見分けられない＝誰も自分の端末でない（知らせる側）
                 log("鍵の見張り: 自分の端末を見分けられない（%s）" % type(e).__name__)
         others = {n for n in now if n not in mine}
+        marks = {n: (own_mark(_key_of(keys[n])), admin_full(keys[n])) for n in now}   # PC 版の鍵の admin（ターミナルだけ）が全部の admin に上がった時も「増えた」
         with self.lock:
-            before, self.seen = self.seen, (now, others)
+            before, self.seen = self.seen, (marks, others)
         if before is None:
             return
         b_now, b_others = before
-        gained = sorted(n for n in others if n not in b_others)
+        gained = sorted(n for n in others if n not in b_others or b_now[n][0] != marks[n][0] or marks[n][1] and not b_now[n][1])
+        if gained and self.carried is not None:
+            notes = self.carried()
+            again = [n for n in gained if n in b_now and b_now[n] != marks[n] and not (marks[n][1] and not b_now[n][1]) and notes.get(n) == (b_now[n][0], marks[n][0])]
+            if again:
+                log("鍵の見張り: つなぎ直しで admin の印を引き継いだ（%s）＝知らせない" % "・".join(again))
+                gained = [n for n in gained if n not in again]
+                if not gained:
+                    return
         if not gained:
             if len(now) > len(b_now) or any(n not in b_now for n in now):
                 log("鍵の見張り: admin が増えた（%d → %d 件・自分の端末だけ＝Slack へは知らせない）" % (len(b_now), len(now)))
@@ -2012,7 +2031,7 @@ def check_args(cmd, a):
         if not (LOCAL_ID_RE.fullmatch(a[0]) and re.fullmatch(r"[0-9a-f]{12}", a[1])):
             raise Bad("form")
         return (a[0], a[1])
-    if cmd == "objfile" and len(a) == 1 and a[0] in ("0", "1"):   # SendUserFile の汎用ファイル（種類 f）を受ける宣言（caps objfile）
+    if cmd in ("objfile", "preview") and len(a) == 1 and a[0] in ("0", "1"):   # SendUserFile の汎用ファイル（種類 f・caps objfile）／プレビューの束（種類 w・caps preview）を受ける宣言
         return (a[0] == "1",)
     if cmd == "fput" and len(a) == 3:   # ファイルを送り始める（番号・大きさ・名前の base64url）
         if not (re.fullmatch(r"\d{1,9}", a[0]) and re.fullmatch(r"\d{1,9}", a[1]) and re.fullmatch(r"[A-Za-z0-9_-]{1,600}", a[2])):
@@ -5603,16 +5622,20 @@ def conv_images(o):
     return out
 
 
-def conv_objs(o, pend):
+def conv_objs(o, pend, preview=False):
     """Claude の記録の 1 行 → 物の元（辞書の並び）。k＝j（記録の中の画像・ord 番目）か f（書いた・直したファイルの道）。
     書いた・直したファイルは、道具の呼び出し（assistant）で pend に控え、その結果（user・失敗でない）が来た時に出す（書き終えてから）。
-    子の会話（isSidechain）・差し込み・要約の行は出さない（conv_blocks と同じ）。"""
+    子の会話（isSidechain）・差し込み・要約の行は出さない（conv_blocks と同じ）。
+    preview（「preview 1」の接続）の時は、アーティファクトの道具（k＝a）・サーバーが書いた行の pcrFiles・隣のファイルが書かれた印（k＝r）も出し、
+    HTML には呼び出しの id（rev）と本文（body）を添える。preview でなければ今まで通り。"""
     if not isinstance(o, dict) or o.get("isSidechain") is True or o.get("isMeta") is True or o.get("isCompactSummary") is True:
         return []
     t, m = o.get("type"), o.get("message")
     if t not in ("user", "assistant") or not isinstance(m, dict) or not isinstance(m.get("content"), list):
         return []
     ms, cwd = _conv_ms(o.get("timestamp")), o.get("cwd") if isinstance(o.get("cwd"), str) else ""
+    if preview and t == "assistant" and isinstance(o.get("pcrFiles"), list):
+        return pv_line_objs(o)
     if t == "assistant":
         for x in m["content"]:
             if isinstance(x, dict) and x.get("type") == "tool_use" and isinstance(x.get("id"), str) and isinstance(x.get("input"), dict):
@@ -5621,22 +5644,44 @@ def conv_objs(o, pend):
                 elif x.get("name") == OBJ_SEND_TOOL and isinstance(x["input"].get("files"), list):
                     # 相対の道はその時の作業フォルダから（道具の決まり）。出してよい場所かは、書いたファイルと同じ関所（obj_resolve）が見る
                     ps, is_send = [os.path.join(cwd, p) if cwd and isinstance(p, str) else p for p in x["input"]["files"][:OBJ_SEND_MAX]], True
+                elif preview and isinstance(x.get("name"), str) and (x["name"] == "Artifact" or PV_ART_RE.fullmatch(x["name"])):
+                    art = pv_art_input(x["name"], x["input"])
+                    if art:
+                        while len(pend) >= 64:
+                            pend.pop(next(iter(pend)))
+                        pend[x["id"]] = ([], cwd, False, {"art": art})
+                    continue
                 else:
                     continue
+                assets = [p for p in ps if isinstance(p, str) and not _obj_ext(p, allow_file=is_send) and _pv_ext(p) in PV_EXTS] if preview else []
                 ps = [p for p in ps if isinstance(p, str) and _obj_ext(p, allow_file=is_send)]
-                if ps:
+                if ps or assets:
                     while len(pend) >= 64:
                         pend.pop(next(iter(pend)))
-                    pend[x["id"]] = (ps, cwd, is_send)
+                    body = x["input"].get("content") if preview and x.get("name") == "Write" and ps and _pv_ext(ps[0]) == "html" else None
+                    extra = {"assets": assets, "body": body if isinstance(body, str) and len(body) <= PV_FILE_MAX else None}
+                    pend[x["id"]] = (ps, cwd, is_send, extra) if preview else (ps, cwd, is_send)
         return []
     out = [{"k": "j", "ms": ms, "ord": i, "mime": mime, "from": src, "n": _b64_size(data)}
            for i, (src, mime, data) in enumerate(conv_images(o))]
     for x in m["content"]:
         if isinstance(x, dict) and x.get("type") == "tool_result" and isinstance(x.get("tool_use_id"), str) and x["tool_use_id"] in pend:
             item = pend.pop(x["tool_use_id"])
-            ps, c, is_send = (item[0], item[1], item[2]) if len(item) == 3 else (item[0], item[1], False)
-            if x.get("is_error") is not True:
-                out.extend({"k": "f", "ms": ms, "path": p, "cwd": c or cwd, "mode": "cwd", "send": is_send} for p in ps)
+            ps, c, is_send = (item[0], item[1], item[2]) if len(item) >= 3 else (item[0], item[1], False)
+            extra = item[3] if len(item) > 3 else None
+            if x.get("is_error") is True:
+                continue
+            if extra and "art" in extra:
+                out.append(pv_art_done(extra["art"], x, ms, c or cwd, x["tool_use_id"]))
+                continue
+            for p in ps:
+                d = {"k": "f", "ms": ms, "path": p, "cwd": c or cwd, "mode": "cwd", "send": is_send}
+                if extra is not None and _pv_ext(p) == "html":
+                    d["rev"] = x["tool_use_id"]
+                    if extra["body"] is not None:
+                        d["body"] = extra["body"]
+                out.append(d)
+            out.extend({"k": "r", "ms": ms, "path": p, "cwd": c or cwd} for p in (extra["assets"] if extra else []))
     return out
 
 
@@ -5769,13 +5814,14 @@ def _obj_written(path, roots, home):
     return real
 
 
-def obj_resolve(path, roots, mode, home=None, allow_file=False):
+def obj_resolve(path, roots, mode, home=None, allow_file=False, exts=None):
     """記録に出た道 → 実の道。許す一覧の外は ObjErr("deny")・ファイルが無ければ ObjErr("gone")。スマホ・PC の言った道は使わない（呼ぶ側が控えから渡す）。
     AI が書いた・直したファイル（mode cwd）は _obj_written（作業フォルダの外でもホーム・一時フォルダの下は出す）。"""
     if not _obj_lex_ok(path):
         raise ObjErr("deny", OBJ_WHY_PATH)
     pf = path.replace("\\", "/")
-    if not _obj_ext(path, allow_file=allow_file):
+    # exts＝プレビューの束の隣のファイルだけが使う拡張子の一覧（PV_EXTS）。場所・名前の確かめは下の同じ物を通る
+    if not (_obj_ext(path, allow_file=allow_file) if exts is None else _pv_ext(path) in exts):
         raise ObjErr("deny", OBJ_WHY_EXT)
     if pf.rsplit("/", 1)[-1].startswith(".") or _DIFF_SECRET_FILE.search(pf):
         raise ObjErr("deny", OBJ_WHY_NAME)
@@ -6023,11 +6069,24 @@ class ObjStore:
         self._put(lid, oid, rec)
         return oid, rec["kind"], size, rec["name"]
 
-    def load(self, lid, oid, card, jpath, home=None, allow_file=True):
-        """番号 → (送る中身, 名前, 種類)。毎回、出どころを許す一覧で確かめ直す（会話が無い・番号が無い＝gone）。"""
+    def load(self, lid, oid, card, jpath, home=None, allow_file=True, previews=None):
+        """番号 → (送る中身, 名前, 種類)。毎回、出どころを許す一覧で確かめ直す（会話が無い・番号が無い＝gone）。
+        previews＝プレビューの束の控え（「preview 1」の接続だけが渡す・無ければ種類 w は deny）。"""
         rec = self.get(lid, oid)
         if rec is None or card is None:
             raise ObjErr("gone")
+        if rec["kind"] == "w":   # プレビューの束: 「preview 1」の接続だけ・中身は控えから
+            if previews is None:
+                raise ObjErr("deny")
+            if rec.get("d"):   # HTML の道は、開く時に今のファイルで作り直す（作れなければ前の控えのまま）
+                try:
+                    pv_make(previews, oid, rec["d"], card, home)
+                except (ObjErr, OSError):
+                    pass
+            data = previews.read(oid)
+            if data is None:
+                raise ObjErr("gone")
+            return data, rec["name"], "w"
         if rec["kind"] == "f" and not allow_file:
             raise ObjErr("deny")
         if rec["k"] == "j":
@@ -6097,6 +6156,9 @@ class AgyObjs:
         self.media = {}   # 道 → 記録に書かれた時刻 ms
         self.mstep = {}   # 道 → 記録の step_index（media の置き場所＝ファイル名に step が無い時の控え）
         self.pos = {}     # 道 → 物が生まれた step（一度決めたら変えない・始め直しでも残す）
+        self.pv = False          # プレビュー（「preview 1」の接続）: 記録の道具が書いた HTML も物にする
+        self.tools_only = False  # 借りた会話: 道具が書いた物だけ（brain の成果物は見回らない）
+        self.wsig, self.wrote = None, {}   # 記録の大きさの印・道具が書いた道 → (step の番号, 時刻 ms)
 
     def reset(self):
         """始め直し＝今ある分を出し直す（物の位置 pos は残す＝同じ物は毎回同じ場所）。"""
@@ -6146,6 +6208,74 @@ class AgyObjs:
         if not force and now - self.at < self.every:
             return []
         self.at = now
+        got = [] if self.tools_only else self._scan_brain()
+        return got + self._scan_tools() if self.pv else got
+
+    def _read_wrote(self):
+        """記録（transcript の後ろ 2MB）の道具の呼び出しから、書き終えた（結果の step が DONE）ファイルの道を集める。
+        呼び出しの j 番目の結果は step_index + 1 + j。本文は記録の中で切られることがあるので使わない（ファイルから読む）。"""
+        tp = os.path.join(self.bdir, ".system_generated", "logs", "transcript.jsonl")
+        try:
+            if os.path.islink(tp):
+                return
+            st = os.stat(tp)
+        except OSError:
+            return
+        if (st.st_mtime_ns, st.st_size) == self.wsig:
+            return
+        self.wsig = (st.st_mtime_ns, st.st_size)
+        calls, state = [], {}
+        for ln in self._tx_lines():
+            if len(ln) > AntigravityTail.MAX_STEP:
+                continue
+            try:
+                step = json.loads(ln.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError, RecursionError):
+                continue
+            si = step.get("step_index") if isinstance(step, dict) else None
+            if type(si) is not int:
+                continue
+            state[si] = step.get("status")
+            for j, tc in enumerate(step.get("tool_calls") if isinstance(step.get("tool_calls"), list) else []):
+                args = tc.get("args") if isinstance(tc, dict) else None
+                if not isinstance(args, dict) or not re.search(r"write|edit|replace|creat|save", _str(tc.get("name")), re.I):
+                    continue
+                path = next((args[k] for k in ("Path", "TargetFile", "AbsolutePath", "file_path", "path") if isinstance(args.get(k), str)), "")
+                if path.startswith('"'):   # 引数の字は JSON の字のまま入ることがある
+                    try:
+                        path = json.loads(path)
+                    except (ValueError, RecursionError):
+                        continue
+                if isinstance(path, str) and _pv_ext(path) in PV_EXTS and _obj_lex_ok(path) and not is_net_path(path):
+                    calls.append((si + 1 + j, si, _agy_ms_of(step.get("created_at")) or 0, path))
+        for result, si, ms, path in calls:
+            if state.get(result) == "DONE":
+                self.wrote.pop(path, None)
+                self.wrote[path] = (si, ms)
+        while len(self.wrote) > OBJ_BRAIN_KEEP:
+            self.wrote.pop(next(iter(self.wrote)))
+
+    def _scan_tools(self):
+        """道具が書いた物のうち新しく見えた・変わった物。HTML はカード（brain の直下の物は成果物の見回りが出すので除く）・css 等は作り直しの印（k＝r）。
+        ファイルがもう無い HTML も出す（控えがあれば開ける）。"""
+        self._read_wrote()
+        got = []
+        under = os.path.normcase(os.path.abspath(self.bdir)) + os.sep
+        for path, (si, ms) in self.wrote.items():
+            html = _pv_ext(path) == "html"
+            if html and not self.tools_only and os.path.normcase(os.path.abspath(path)).startswith(under):
+                continue
+            try:
+                st = os.stat(path, follow_symlinks=False)
+                sig = (si, st.st_mtime_ns, st.st_size)
+            except OSError:
+                sig = (si, None, None)
+            if self.seen.get("t:" + path) != sig:
+                self.seen["t:" + path] = sig
+                got.append({"k": "f" if html else "r", "ms": ms, "path": path, "cwd": "", "mode": "cwd", "step": si, "rev": "agy:%d" % si})
+        return got
+
+    def _scan_brain(self):
         cand = {}
         try:
             with os.scandir(self.bdir) as it:
@@ -6282,6 +6412,795 @@ class AgyObjs:
         return out
 
 
+# ---- プレビュー（caps preview）: AI が作った画面の見本・アーティファクトを会話の中から開く。約束の正本は tact-private/waai-release/PREVIEW.md
+# 「preview 1」を言った接続にだけ、HTML とアーティファクトの物の塊を種類 w で送る（中身は zip の束 1 つ・運ぶのは今の oget）。
+# 束は見つけた時にサーバーの置き場の previews/ へ控える（元のファイルが後で消えても開ける）。束に入れるファイルはどれも今の関所 obj_resolve を通し、
+# 隣のファイルは HTML と css が名指しする物だけ・最初のページのフォルダの下だけ。読む・縮める・固めるのは接続のスレッドでしない（PreviewWorker）。
+PV_ZIP_MAX = 8 * 1024 * 1024       # 束（zip）の上限
+PV_TOTAL_MAX = 16 * 1024 * 1024    # 開いた大きさの合計の上限
+PV_FILES_MAX = 200                 # 束の中のファイルの数の上限（_waai.json も数える）
+PV_FILE_MAX = 6 * 1024 * 1024      # 1 つの上限
+PV_KEEP_BYTES = 300 * 1024 * 1024  # 控えの合計の上限（古い物から捨てる）
+PV_KEEP = 500                      # 控えの数の上限
+PV_EXTS = ("html", "css", "js", "mjs", "json", "png", "jpg", "jpeg", "gif", "webp", "svg", "ico", "woff", "woff2", "ttf", "otf")
+PV_META_NAME = "_waai.json"
+PV_NAME_ASCII = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ._@()+,=~-")
+PV_WAIT_S = 2.0        # 束ができるまで後ろの塊を待たせる時間（超えたら先に進み、できた時に後ろへ足す）
+PV_QUEUE = 256         # 用意を待つ束の数の上限
+PV_REVS = 200          # 1 つの控えが覚える「反映した道具の呼び出し」の数
+PV_REFS_MAX = 2000     # 1 つの HTML・css から拾う名指しの数の上限
+PV_WATCH_KEEP = 64     # 見ている 1 会話で、隣のファイルが書かれた時に作り直すページの数
+PV_ART_RE = re.compile(r"mcp__[A-Za-z0-9_-]*artifacts__(publish_files|publish_version|edit_version)")
+PV_URL_RE = re.compile(r"https://claude\.ai/(?:code/)?artifact/[A-Za-z0-9_-]{1,80}")
+PV_HEAD_RE = re.compile(rb'"name"\s*:\s*"(?:Write|Edit|MultiEdit|Artifact|mcp__[A-Za-z0-9_-]*artifacts__[a-z_]+)"')
+_PV_CSS_RE = re.compile(r"""url\(\s{0,40}(?:"([^"\n]{0,2000})"|'([^'\n]{0,2000})'|([^"'()\s]{0,2000}))\s{0,40}\)|@import\s{1,40}(?:"([^"\n]{0,2000})"|'([^'\n]{0,2000})')""", re.I)
+
+
+def _pv_ext(name):
+    return os.path.splitext(str(name).replace("\\", "/").rsplit("/", 1)[-1])[1][1:].lower()
+
+
+PV_NAME_BYTES = 512   # 束の中の名前の UTF-8 の長さ（端末の側の上限と同じ）
+
+
+def pv_name_ok(name):
+    """束の中の名前にしてよいか（英数と「 ._@()+,=~-」と文字だけの部分を / でつないだ物・点で始まる部分は入れない）。"""
+    if not isinstance(name, str) or not 0 < len(name) <= 200 or len(name.encode("utf-8", "replace")) > PV_NAME_BYTES or name == PV_META_NAME:
+        return False
+    for part in name.split("/"):
+        if not part or part.startswith(".") or part != part.rstrip(". "):
+            return False
+        if not all(c in PV_NAME_ASCII or ord(c) > 127 and unicodedata.category(c)[0] in "LN" for c in part):
+            return False
+    return True
+
+
+def pv_ref(ref, base):
+    """HTML・css の名指し ref（base＝書いてあるファイルの束の中のフォルダ）→ ("ext", 住所)＝外の部品・("in", 束の中の名前)・
+    ("bad", 名前)＝フォルダの中だが名前の字が約束に合わない（入れずに数える）・(None, None)＝入れない。"""
+    s = ref.strip() if isinstance(ref, str) else ""
+    if not s or s.startswith("#"):
+        return None, None
+    if s.startswith("//") or re.match(r"(?i)https?:", s):
+        return "ext", s
+    if re.match(r"[A-Za-z][A-Za-z0-9+.-]*:", s):   # data:・file:・javascript:・ドライブの文字等
+        return None, None
+    from urllib.parse import unquote
+    s = unquote(s.split("#", 1)[0].split("?", 1)[0])
+    if not s or s.startswith("/") or "\\" in s or "\x00" in s:
+        return None, None
+    n = posixpath.normpath(posixpath.join(base, s))
+    if n in (".", "..") or n.startswith(("../", "/")):
+        return None, None
+    return "in" if pv_name_ok(n) else "bad", n
+
+
+def pv_css_refs(text):
+    """css の字 → 名指し（url() と @import）の並び。注釈は除く。"""
+    out, i = [], 0
+    parts = []
+    while True:
+        a = text.find("/*", i)
+        if a < 0:
+            parts.append(text[i:])
+            break
+        parts.append(text[i:a])
+        b = text.find("*/", a + 2)
+        if b < 0:
+            break
+        i = b + 2
+    for m in _PV_CSS_RE.finditer(" ".join(parts)):
+        got = next((g for g in m.groups() if g is not None), "")
+        if got:
+            out.append(got)
+        if len(out) >= PV_REFS_MAX:
+            break
+    return out
+
+
+PV_JS_SCAN = 256 * 1024   # script の中で import を探す長さ（読み込みは頭に書く物・長い物を全部は読まない）
+_PV_JS_RE = re.compile(r"""\b(?:from|import)\s{0,20}(\(?)\s{0,20}["']([^"'\s\\]{1,500})["']""")
+
+
+def pv_js_refs(text, module=True):
+    """JavaScript の字 → 読み込む相手（import … from "…"・import "…"・import("…")）の並び。住所か ./ ../ / で始まる物だけ（名前だけの物は importmap が決める）。
+    module でない script は import("…") だけ。字の並びで見るだけ＝組み立てた住所は拾えない。"""
+    out = []
+    for m in _PV_JS_RE.finditer(text[:PV_JS_SCAN]):
+        call, ref = m.group(1) == "(", m.group(2)
+        if (call and m.group(0).startswith("from")) or not (module or call):
+            continue
+        if re.match(r"(?i)https?://|//|\.{0,2}/", ref):
+            out.append(ref)
+        if len(out) >= PV_REFS_MAX:
+            break
+    return out
+
+
+def pv_importmap_refs(text):
+    """<script type="importmap"> → 割り当て先の並び。「/」で終わる物（頭だけ）も住所として数える。"""
+    try:
+        o = json.loads(text) if len(text) <= PV_JS_SCAN else None
+    except (ValueError, RecursionError):
+        return []
+    maps = [o.get("imports")] + list(o["scopes"].values() if isinstance(o.get("scopes"), dict) else []) if isinstance(o, dict) else []
+    return [v for x in maps if isinstance(x, dict) for v in x.values() if isinstance(v, str)][:PV_REFS_MAX]
+
+
+class _PvRefs(HTMLParser):
+    """HTML の名指し（refs＝[(字, 部品として読み込むか)]）と題（<title>）を拾う。script の中の字は import と importmap だけ見る。"""
+
+    PART_LINKS = ("stylesheet", "preload", "modulepreload", "icon", "apple-touch-icon", "manifest", "prefetch")
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.refs, self.title, self._in = [], None, None
+        self._js, self._js_len, self._js_type = [], 0, ""
+
+    def _add(self, v, part):
+        if v and len(self.refs) < PV_REFS_MAX:
+            self.refs.append((v, part))
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: v for k, v in attrs if v is not None}
+        if tag in ("style", "title", "script"):
+            self._in = tag
+            self._js, self._js_len, self._js_type = [], 0, a.get("type", "").strip().lower()
+        if tag == "link":
+            self._add(a.get("href"), any(x in self.PART_LINKS for x in a.get("rel", "").lower().split()))
+        elif tag in ("a", "area"):   # 移る先のページ（束には入れるが、外の部品には数えない）
+            if not re.match(r"(?i)\s*(https?:|//)", a.get("href", "")):
+                self._add(a.get("href"), False)
+        elif tag in ("script", "img", "source", "video", "audio", "track", "iframe", "embed", "input"):
+            self._add(a.get("src"), True)
+            self._add(a.get("poster"), True)
+        elif tag == "object":
+            self._add(a.get("data"), True)
+        elif tag in ("use", "image"):
+            self._add(a.get("href") or a.get("xlink:href"), True)
+        if tag in ("img", "source"):
+            for one in a.get("srcset", "").split(",")[:50]:
+                self._add(one.split()[0] if one.split() else "", True)
+        for u in pv_css_refs(a.get("style", "")):
+            self._add(u, True)
+
+    def handle_endtag(self, tag):
+        if tag == self._in:
+            self._in = None
+            if tag == "script":
+                self._script()
+
+    def _script(self):
+        text, self._js = "".join(self._js), []
+        for u in pv_importmap_refs(text) if self._js_type == "importmap" else pv_js_refs(text, self._js_type in ("module", "text/babel", "text/jsx")):
+            self._add(u, True)
+
+    def handle_data(self, data):
+        if self._in == "style":
+            for u in pv_css_refs(data):
+                self._add(u, True)
+        elif self._in == "script" and self._js_len <= PV_JS_SCAN:
+            self._js.append(data)
+            self._js_len += len(data)
+        elif self._in == "title" and self.title is None and data.strip():
+            self.title = data.strip()
+
+
+def pv_html_refs(raw):
+    """HTML の中身 → (名指し [(字, 部品か)], 題 or "")。読めない形は拾えた所まで。"""
+    p = _PvRefs()
+    try:
+        p.feed(raw.decode("utf-8-sig", "replace"))
+        p.close()
+    except Exception:   # noqa: BLE001 — 壊れた HTML は拾えた所まで
+        pass
+    return p.refs, p.title or ""
+
+
+def pv_file_refs(name, raw):
+    """束の中の 1 つ → 名指し [(字, 部品か)]（html・css・js）。"""
+    ext = _pv_ext(name)
+    if ext == "html":
+        return pv_html_refs(raw)[0]
+    if ext == "css":
+        return [(u, True) for u in pv_css_refs(raw.decode("utf-8-sig", "replace"))]
+    if ext in ("js", "mjs"):
+        return [(u, True) for u in pv_js_refs(raw[:PV_JS_SCAN].decode("utf-8-sig", "replace"))]
+    return []
+
+
+def _pv_sig(path):
+    st = os.stat(path)
+    return [path, st.st_mtime_ns, st.st_size]
+
+
+def _pv_no_secret(name, data):
+    """束へ入れる json の名前か中身が秘密に見えれば ObjErr("deny")。"""
+    if _pv_ext(name) == "json" and (re.search(r"cred|oauth|token|secret|passw|cookie", name.replace("\\", "/").rsplit("/", 1)[-1], re.I)
+                                    or secret_hit(data.decode("utf-8", "replace"))):
+        raise ObjErr("deny", OBJ_WHY_NAME)
+
+
+def pv_neighbor(entry_dir, rel, roots, home):
+    """最初のページのフォルダ entry_dir（実の道）の下の rel → (中身, 印)。途中のリンク・接合点、フォルダの外、鍵の置き場等は ObjErr("deny")。"""
+    parts = rel.split("/")
+    p = entry_dir
+    for x in parts:
+        p = os.path.join(p, x)
+        try:
+            st = os.lstat(p)   # 先に辿らずに確かめる（網の先を指すリンクを開きに行かない）
+        except OSError:
+            raise ObjErr("gone") from None
+        if stat.S_ISLNK(st.st_mode) or getattr(st, "st_file_attributes", 0) & 0x400:
+            raise ObjErr("deny", OBJ_WHY_LINK)
+    real = obj_resolve(p, roots, "cwd", home, exts=PV_EXTS)
+    if os.path.normcase(real) != os.path.normcase(os.path.join(entry_dir, *parts)):
+        raise ObjErr("deny", OBJ_WHY_LINK)
+    sig = _pv_sig(real)
+    data = obj_read(real, PV_FILE_MAX)
+    _pv_no_secret(parts[-1], data)
+    return data, sig
+
+
+def pv_collect(files, entry_dir, roots, home, old):
+    """files（名前→中身・最初のページが入っている）に、HTML と css が名指しする隣のファイルを足す → (入らなかった数, 印の並び, 無かった道の並び)。
+    old＝前の控えの中身（名指しされたままでもう無いファイルはこれを使う）。ホームや AI の置き場の直下のページは、隣を集めない。"""
+    skipped, sigs, miss = 0, [], []
+    broad = [home] + [os.path.join(home, d) for d in OBJ_AI_DIRS]
+    if os.path.normcase(entry_dir) in [os.path.normcase(x) for x in broad]:
+        return skipped, sigs, miss
+    queue_, seen = list(files), set(files)
+    total = sum(len(v) for v in files.values())
+    while queue_:
+        name = queue_.pop(0)
+        for ref, _part in pv_file_refs(name, files[name]):
+            kind, rel = pv_ref(ref, posixpath.dirname(name))
+            if kind not in ("in", "bad") or rel in seen or _pv_ext(rel) not in PV_EXTS or len(seen) > PV_REFS_MAX:
+                continue
+            seen.add(rel)
+            if kind == "bad":
+                skipped += 1
+                continue
+            if len(files) >= PV_FILES_MAX - 1:
+                skipped += 1
+                continue
+            try:
+                data, sig = pv_neighbor(entry_dir, rel, roots, home)
+            except ObjErr as e:
+                if e.word == "big":
+                    skipped += 1
+                if e.word != "gone":
+                    continue
+                miss.append(os.path.join(entry_dir, *rel.split("/")))
+                if rel not in old:
+                    continue
+                data, sig = old[rel], None
+            except OSError:
+                continue
+            if total + len(data) > PV_TOTAL_MAX:
+                skipped += 1
+                continue
+            total += len(data)
+            files[rel] = data
+            if sig:
+                sigs.append(sig)
+            queue_.append(rel)
+    return skipped, sigs, miss
+
+
+# 端末の箱（CSP と sandbox）では止まらない、外への合図の 2 つ: WebRTC（STUN への UDP）と、先回りの接続（<link rel=preconnect>）。中身は箱の外へ出ないが、
+# 開いた事と端末の住所が相手に分かる。ふつうのページが使う形だけをここで外す（わざと隠した物までは防げない＝端末の側の箱が本体の守り）。
+PV_TAG_MAX = 2048   # これより長い <link> のカードは見ない（ふつうのページには無い）
+_PV_ATTR_RE = re.compile(rb"""([^\s=>"'/]+)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]*))?""")
+_PV_HINTS = frozenset((b"preconnect", b"dns-prefetch", b"prerender"))
+_PV_HEAD_TAG_RE = re.compile(rb"(?is)\A(?:\xef\xbb\xbf)?\s*(?:<!--.*?-->\s*)*(?:<!doctype[^>]*>)?(?:\s*<html\b[^>]*>)?(?:\s*<head\b[^>]*>)?")
+PV_NO_RTC = b"<script>['RTCPeerConnection','webkitRTCPeerConnection','WebTransport'].forEach(function(k){try{Object.defineProperty(window,k,{value:undefined})}catch(e){}})</script>"
+
+
+def _pv_drop_hints(raw):
+    """先回りの接続の <link …> を消す。中身は AI が書いた字＝前から 1 回だけ進む（正規表現で <link から > までを探すと、> の無い <link を並べた
+    だけで大きさの 2 乗の時間がかかり、その間はサーバーの全部のスレッドが止まる）。"""
+    low, out, kept, i = raw.lower(), [], 0, 0
+    while True:
+        i = low.find(b"<link", i)
+        j = low.find(b">", i) if i >= 0 else -1
+        if j < 0:
+            break
+        i = low.rfind(b"<link", i, j)   # 閉じない <link（script の中の字等）が手前にあっても、> に一番近い物だけを見る
+        tag = low[i:j] if j - i <= PV_TAG_MAX else b""
+        if tag[5:6] in (b" ", b"\t", b"\n", b"\r", b"\f", b"/") and any(h in tag for h in _PV_HINTS):
+            rel = next((m.group(2) or b"" for m in _PV_ATTR_RE.finditer(tag, 5) if m.group(1) == b"rel"), b"")
+            if _PV_HINTS.intersection(rel.strip(b"\"'").split()):
+                out.append(raw[kept:i])
+                kept = j + 1
+        i = j + 1
+    return b"".join(out) + raw[kept:] if out else raw
+
+
+def pv_quiet(raw):
+    """束へ入れる HTML から、外への合図の仕掛けを外す（先回りの接続の link を消す・WebRTC の入口を無くす 1 行を頭に足す）。doctype より前には足さない。"""
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):   # UTF-16 はそのまま
+        return raw
+    raw = _pv_drop_hints(raw)
+    at = _PV_HEAD_TAG_RE.match(raw).end()
+    return raw[:at] + PV_NO_RTC + raw[at:]
+
+
+def pv_title(s):
+    """画面に出す題（制御の字を空白に・100 字まで）。"""
+    return re.sub(r"\s+", " ", "".join(" " if unicodedata.category(c).startswith("C") else c for c in _str(s))).strip()[:100]
+
+
+def pv_bundle(files, entry, title, url, kind, skipped=0):
+    """名前→中身 → (zip の中身, 入らなかった数)。最初のページ entry が上限で入らなければ ObjErr("big")。同じ中身なら同じ zip になる。"""
+    files = {n: pv_quiet(d) if _pv_ext(n) == "html" else d for n, d in files.items()}
+    room = 64 * 1024   # _waai.json の分
+    chosen, total, packed = [], 0, 22
+    for name in [entry] + [n for n in files if n != entry]:
+        data = files[name]
+        c = zlib.compressobj(zlib.Z_DEFAULT_COMPRESSION, zlib.DEFLATED, -15)
+        size = len(c.compress(data)) + len(c.flush()) + 100 + 2 * len(name.encode("utf-8"))
+        if len(data) > PV_FILE_MAX or total + len(data) > PV_TOTAL_MAX - room or len(chosen) >= PV_FILES_MAX - 1 or packed + size > PV_ZIP_MAX - room:
+            if name == entry:
+                raise ObjErr("big")
+            skipped += 1
+            continue
+        total, packed = total + len(data), packed + size
+        chosen.append(name)
+    outside = set()
+    for name in chosen:
+        base = posixpath.dirname(name)
+        outside.update(ref for ref, part in pv_file_refs(name, files[name]) if part and pv_ref(ref, base)[0] == "ext")
+    head = {"v": 1, "title": title, "entry": entry, "url": url, "ext": len(outside), "kind": kind}
+    if skipped:
+        head["skipped"] = skipped
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in [(PV_META_NAME, json.dumps(head, ensure_ascii=False).encode("utf-8"))] + [(n, files[n]) for n in chosen]:
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.external_attr = 0o600 << 16
+            z.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED)
+    out = buf.getvalue()
+    if len(out) > PV_ZIP_MAX:
+        raise ObjErr("big")
+    return out, skipped
+
+
+class PreviewStore:
+    """束の控え（置き場の previews/<oid>.zip と、その覚え <oid>.json）。合計 PV_KEEP_BYTES・PV_KEEP 個を超えた分は古い物から捨てる。
+    lock は束を作る間も持つ（同じ控えを 2 つのスレッドが同時に作り直さない）。"""
+
+    def __init__(self, root=None, keep_bytes=PV_KEEP_BYTES, keep=PV_KEEP):
+        self._root, self.keep_bytes, self.keep = root, keep_bytes, keep
+        self.lock = threading.RLock()
+
+    @property
+    def root(self):
+        return self._root or os.path.join(home(), "previews")
+
+    def _path(self, oid, ext):
+        if not re.fullmatch(r"[0-9a-f]{12}", _str(oid)):
+            raise ObjErr("gone")
+        return os.path.join(self.root, oid + ext)
+
+    def meta(self, oid):
+        with self.lock:
+            try:
+                with open(self._path(oid, ".json"), "rb") as f:
+                    m = json.loads(f.read().decode("utf-8"))
+                if not os.path.isfile(self._path(oid, ".zip")):
+                    return None
+            except (OSError, ValueError, RecursionError):
+                return None
+        ok = isinstance(m, dict) and isinstance(m.get("title"), str) and isinstance(m.get("size"), int) and isinstance(m.get("digest"), str) \
+            and isinstance(m.get("revs"), list)
+        return m if ok else None
+
+    def read(self, oid):
+        with self.lock:
+            try:
+                return obj_read(self._path(oid, ".zip"), PV_ZIP_MAX)
+            except ObjErr:
+                return None
+
+    def files(self, oid):
+        """控えの中身（名前→中身・_waai.json は除く・並びは束のまま）。無ければ空。"""
+        data = self.read(oid)
+        out = collections.OrderedDict()
+        if data is None:
+            return out
+        try:
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for i in z.infolist()[:PV_FILES_MAX]:
+                    if pv_name_ok(i.filename) and i.file_size <= PV_FILE_MAX:
+                        out[i.filename] = z.read(i).replace(PV_NO_RTC, b"")   # 束にする時に足した 1 行は、作り直しの元には残さない
+        except (zipfile.BadZipFile, zlib.error, OSError, ValueError):
+            return collections.OrderedDict()
+        return out
+
+    def _write(self, path, data):
+        os.makedirs(self.root, mode=0o700, exist_ok=True)
+        tmp = "%s.%d.%d.tmp" % (path, os.getpid(), threading.get_ident())
+        try:
+            with os.fdopen(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600), "wb") as f:
+                f.write(data)
+            os.replace(tmp, path)
+        except OSError:   # いっぱい等＝書きかけを残さない
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            raise
+
+    def put(self, oid, data, meta):
+        with self.lock:
+            if data is not None:
+                self._write(self._path(oid, ".zip"), data)
+            self._write(self._path(oid, ".json"), json.dumps(meta, ensure_ascii=False).encode("utf-8"))
+            if data is not None:
+                self._prune(oid)
+        return meta
+
+    def note(self, oid, meta, rev):
+        """控えをそのまま使う＝反映した呼び出しを覚えに足すだけ。"""
+        if rev and rev not in meta["revs"]:
+            meta = dict(meta, revs=(meta["revs"] + [rev])[-PV_REVS:])
+            self.put(oid, None, meta)
+        return meta
+
+    def _prune(self, keep_oid):
+        got = []
+        try:
+            with os.scandir(self.root) as it:
+                for e in it:
+                    if re.fullmatch(r"[0-9a-f]{12}\.zip", e.name):
+                        st = e.stat(follow_symlinks=False)
+                        got.append((st.st_mtime_ns, e.name[:-4], st.st_size))
+                    elif e.name.endswith(".tmp"):   # 途中で落ちた時の書きかけ
+                        try:
+                            if time.time() - e.stat(follow_symlinks=False).st_mtime > 3600:
+                                os.remove(e.path)
+                        except OSError:
+                            pass
+        except OSError:
+            return
+        got.sort()
+        n, total = len(got), sum(x[2] for x in got)
+        for _, oid, size in got:
+            if n <= self.keep and total <= self.keep_bytes:
+                break
+            if oid == keep_oid:
+                continue
+            for ext in (".zip", ".json"):
+                try:
+                    os.remove(os.path.join(self.root, oid + ext))
+                except OSError:
+                    pass
+            n, total = n - 1, total - size
+
+
+def _pv_save(store, oid, files, entry, title, url, kind, skipped, prev, rev, sigs=(), miss=()):
+    data, _ = pv_bundle(files, entry, title, url, kind, skipped)
+    revs = (prev["revs"] if prev else [])
+    if rev and rev not in revs:
+        revs = (revs + [rev])[-PV_REVS:]
+    return store.put(oid, data, {"title": title, "kind": kind, "url": url, "entry": entry, "size": len(data),
+                                 "digest": hashlib.sha256(data).hexdigest(), "revs": revs, "src": list(sigs), "miss": list(miss)})
+
+
+def _pv_same(meta):
+    """前に束を作った時から、元のファイルが変わっていないか（最初のページと隣の印が同じ・無かった物は今も無い）。"""
+    src = meta.get("src")
+    if not isinstance(src, list) or not src:
+        return False
+    try:
+        return all(_pv_sig(x[0]) == x for x in src) and not any(os.path.lexists(p) for p in meta.get("miss") or [])
+    except (OSError, IndexError, TypeError):
+        return False
+
+
+def pv_make_html(store, oid, d, card, home=None, kind="html", url="", title=""):
+    """HTML の道（物の元 d）→ 束を作って控え、覚えを返す。出せない場所は ObjErr("deny")。ファイルが無ければ、道具の引数の本文（d の body）か
+    前の控えを使う。"""
+    home = home or _obj_home()
+    path, mode, rev, body = d.get("path"), d.get("mode") or "cwd", _str(d.get("rev")), d.get("body")
+    if not _obj_lex_ok(path) or is_net_path(path):
+        raise ObjErr("deny", OBJ_WHY_PATH)
+    prev = store.meta(oid)
+    try:
+        real = obj_resolve(path, obj_roots(card, mode, d.get("cwd") or ""), mode, home)
+    except ObjErr as e:
+        if e.word != "gone":   # gone だけが「道の確かめは全部通った・ファイルが無い」
+            raise
+        real = None
+    if real is None:
+        if prev and (not isinstance(body, str) or rev in prev["revs"]):
+            return store.note(oid, prev, rev)
+        if not isinstance(body, str):
+            raise ObjErr("gone")
+        raw = body.encode("utf-8", "replace")
+        if len(raw) > PV_FILE_MAX:
+            raise ObjErr("big")
+        ap = os.path.abspath(path)
+        base, edir = os.path.basename(ap), os.path.dirname(ap)
+        if os.path.normcase(os.path.realpath(edir)) != os.path.normcase(edir):
+            edir = None
+        sigs = []
+    else:
+        if prev and prev.get("kind") == kind and _pv_same(prev):
+            return store.note(oid, prev, rev)
+        sigs = [_pv_sig(real)]
+        raw = obj_read(real, PV_FILE_MAX)
+        base, edir = os.path.basename(real), os.path.dirname(real)
+    entry = base if pv_name_ok(base) else "index.html"
+    files = collections.OrderedDict([(entry, raw)])
+    skipped, miss = 0, []
+    if edir:
+        skipped, more, miss = pv_collect(files, edir, obj_roots(card, "cwd", d.get("cwd") or ""), home, store.files(oid) if prev else {})
+        sigs += more
+    title = pv_title(title) or pv_title(pv_html_refs(raw)[1]) or pv_title(base)
+    return _pv_save(store, oid, files, entry, title, url, kind, skipped, prev, rev, sigs, miss)
+
+
+def pv_make_artifact(store, oid, d, card, home=None):
+    """アーティファクトの道具の呼び出し（物の元 d）→ 束を作って控え、覚えを返す。一部だけの公開・直しは前の控えに重ねる。
+    同じ呼び出し（rev）は 2 度反映しない（記録を読み直しても直しが重ならない）。"""
+    home = home or _obj_home()
+    prev, rev, tool = store.meta(oid), _str(d.get("rev")), d.get("tool")
+    if prev and rev in prev["revs"]:
+        return prev
+    url, cwd = _str(d.get("url")), _str(d.get("cwd"))
+    full = lambda p: p if os.path.isabs(p) or not cwd else os.path.join(cwd, p)   # noqa: E731
+    if tool == "page":
+        return pv_make_html(store, oid, {"path": full(_str(d.get("path"))), "cwd": cwd, "rev": rev}, card, home, kind="artifact",
+                            url=url, title=d.get("title"))
+    roots = obj_roots(card, "cwd", cwd)
+    old = store.files(oid) if prev else collections.OrderedDict()
+    listed, skipped = [], 0
+    for name, path in d.get("files") or []:
+        name = (name or os.path.basename(path.replace("\\", "/"))).replace("\\", "/")
+        if _pv_ext(name) in PV_EXTS:
+            if pv_name_ok(name):
+                listed.append((name, path))
+            else:
+                skipped += 1   # 名前の字が約束に合わない
+    over = bool(d.get("patch")) or tool in ("edit", "version") or not any(_pv_ext(n) == "html" and p for n, p in listed)
+    files = collections.OrderedDict(old) if over else collections.OrderedDict()
+
+    def load(path):
+        p = full(path)
+        if not _obj_lex_ok(p) or is_net_path(p):
+            raise ObjErr("deny", OBJ_WHY_PATH)
+        data = obj_read(obj_resolve(p, roots, "cwd", home, exts=PV_EXTS), PV_FILE_MAX)
+        _pv_no_secret(p, data)
+        return data
+
+    for name, path in listed[:PV_FILES_MAX]:
+        if not path:
+            files.pop(name, None)
+            continue
+        try:
+            files[name] = load(path)
+        except ObjErr as e:
+            if e.word == "big":
+                skipped += 1
+            elif e.word == "gone" and name in old:
+                files[name] = old[name]
+    was = prev.get("entry") if prev else None
+    main = was if was in files else "index.html" if "index.html" in files else \
+        next((n for n, _ in listed if n in files and _pv_ext(n) == "html"), next((n for n in files if _pv_ext(n) == "html"), "index.html"))
+    if tool == "version":
+        content = d.get("content")
+        try:
+            data = load(d["path"]) if d.get("path") else None
+        except ObjErr as e:
+            if e.word != "gone":
+                raise
+            data = None
+        if data is None and isinstance(content, str):
+            data = content.encode("utf-8", "replace")
+        if data is None:
+            raise ObjErr("gone")
+        files[main] = data
+    elif tool == "edit":
+        target = _str(d.get("path")).replace("\\", "/") or main
+        if target not in files:
+            raise ObjErr("gone")
+        text = files[target].decode("utf-8", "replace")
+        for a, b in d.get("edits") or []:
+            text = text.replace(a, b, 1)
+        files[target] = text.encode("utf-8")
+    if main not in files:
+        raise ObjErr("big" if skipped else "gone")
+    title = pv_title(d.get("title")) or (prev["title"] if prev else "") or pv_title(pv_html_refs(files[main])[1]) or pv_title(main)
+    return _pv_save(store, oid, files, main, title, url or (prev.get("url", "") if prev else ""), "artifact", skipped, prev, rev)
+
+
+def pv_make(store, oid, d, card, home=None):
+    """物の元 d（k＝a アーティファクト・f HTML の道）→ 控えの覚え。"""
+    with store.lock:
+        return pv_make_artifact(store, oid, d, card, home) if d.get("k") == "a" else pv_make_html(store, oid, d, card, home)
+
+
+def pv_oid(lid, d):
+    """束の番号（同じ道・同じアーティファクトは同じ番号＝書き直しはカードを置き換える・種類 h の番号とは別）。"""
+    if d.get("k") == "a":
+        return ObjStore._oid(lid, "a:" + d["key"])
+    path = d.get("path")
+    if not _obj_lex_ok(path) or is_net_path(path):
+        raise ObjErr("deny", OBJ_WHY_PATH)
+    return ObjStore._oid(lid, "w:" + os.path.normcase(os.path.realpath(path)))
+
+
+class PreviewWorker:
+    """束を作るスレッド（サーバー全体で 1 本・来た順に作る＝アーティファクトの公開と直しの順が入れ替わらない）。仕事が無くなれば終わる。"""
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.jobs = collections.deque()
+        self.alive = False
+
+    def submit(self, job):
+        with self.lock:
+            if len(self.jobs) >= PV_QUEUE:
+                return False
+            self.jobs.append(job)
+            if not self.alive:
+                try:
+                    threading.Thread(target=self._run, name="preview", daemon=True).start()
+                except RuntimeError:
+                    self.jobs.pop()
+                    return False
+                self.alive = True
+        return True
+
+    def _run(self):
+        while True:
+            with self.lock:
+                if not self.jobs:
+                    self.alive = False
+                    return
+                job = self.jobs.popleft()
+            try:
+                job()
+            except Exception as e:   # noqa: BLE001 — 1 つの失敗でスレッドを止めない（型の名前だけ）
+                log("物: プレビューを作れません %s" % type(e).__name__)
+
+
+class PvWait:
+    """作っている最中の束の塊の置き場（会話の送り待ちの並びに入れる・できたら take が物の塊か None を返す）。"""
+
+    def __init__(self, ms, oid):
+        self.ms, self.oid, self.at = ms, oid, time.monotonic()
+        self.done, self.got, self.word, self.why, self.take = False, None, "", "", None
+
+
+def pv_art_input(name, inp):
+    """アーティファクトの道具の呼び出し → 結果を待つ控え（拾わない呼び出しは None）。"""
+    title = _str(inp.get("title"))
+    slug = _str(inp.get("slug")) or _str(inp.get("url"))
+    if name == "Artifact":
+        path = _str(inp.get("file_path"))
+        return {"tool": "page", "path": path, "title": title, "slug": slug} if _pv_ext(path) == "html" else None
+    m = PV_ART_RE.fullmatch(name)
+    if m is None:
+        return None
+    if m.group(1) == "publish_files":
+        files = [(_str(x.get("as")), _str(x.get("path"))) for x in (inp.get("files") if isinstance(inp.get("files"), list) else [])[:PV_FILES_MAX]
+                 if isinstance(x, dict) and (_str(x.get("as")) or _str(x.get("path")))]
+        return {"tool": "files", "files": files, "patch": inp.get("mode") == "patch", "title": title, "slug": slug} if files else None
+    if m.group(1) == "publish_version":
+        content = inp.get("content") if isinstance(inp.get("content"), str) and len(inp["content"]) <= PV_FILE_MAX else None
+        path = _str(inp.get("file_path")) or _str(inp.get("path"))
+        return {"tool": "version", "content": content, "path": path, "title": title, "slug": slug} if content is not None or path else None
+    edits = []
+    for x in (inp.get("edits") if isinstance(inp.get("edits"), list) else [])[:200]:
+        if isinstance(x, dict):
+            a, b = x.get("old_text", x.get("old_string")), x.get("new_text", x.get("new_string"))
+            if isinstance(a, str) and a and isinstance(b, str):
+                edits.append((a, b))
+    return {"tool": "edit", "edits": edits, "path": _str(inp.get("path")), "title": title, "slug": slug} if edits else None
+
+
+def pv_art_done(art, result, ms, cwd, tid):
+    """アーティファクトの道具の結果（失敗でない tool_result）→ 物の元（k＝a）。住所は結果の字から。"""
+    c = result.get("content")
+    text = c if isinstance(c, str) else "\n".join(x.get("text", "") for x in c if isinstance(x, dict) and isinstance(x.get("text"), str)) \
+        if isinstance(c, list) else ""
+    m = PV_URL_RE.search(text)
+    url = m.group(0) if m else ""
+    key = "id:" + tid
+    for s in (url, art.get("slug")):
+        seg = _str(s).rstrip("/").rsplit("/", 1)[-1]
+        if re.fullmatch(r"[A-Za-z0-9_-]{4,80}", seg):
+            key = seg
+            break
+    return dict(art, k="a", ms=ms, cwd=cwd, rev=tid, url=url, key=key)
+
+
+def pv_file_obj(path, cwd, ms, rev):
+    """書いたファイル 1 つ → 物の元。画像・md・html・pdf はカード（f）・束の隣になるだけの物（css・js 等）はページを作り直す印（r）・ほかは None。"""
+    if _obj_ext(path):
+        return {"k": "f", "ms": ms, "path": path, "cwd": cwd, "mode": "cwd", "send": False, "rev": rev}
+    if _pv_ext(path) in PV_EXTS:
+        return {"k": "r", "ms": ms, "path": path, "cwd": cwd}
+    return None
+
+
+def pv_line_objs(o):
+    """サーバーが書いた記録の行の pcrFiles（Codex の CLI・ACP の CLI の会話が書いたファイル）→ 物の元。"""
+    ms, cwd = _conv_ms(o.get("timestamp")), _str(o.get("cwd"))
+    got = (pv_file_obj(x.get("path"), cwd, ms, _str(x.get("rev"))) for x in o["pcrFiles"][:50] if isinstance(x, dict) and isinstance(x.get("path"), str))
+    return [d for d in got if d]
+
+
+def pv_record_line(paths, cwd, rev):
+    """サーバーが記録に書く「書いたファイル」の行（会話のパネルの塊にはならない・preview 1 の接続の物の元だけになる）。書くファイルが無ければ None。"""
+    out = []
+    for p in paths[:50]:
+        if not isinstance(p, str) or not p:
+            continue
+        if not os.path.isabs(p) and cwd:
+            p = os.path.join(cwd, p)
+        if _obj_ext(p) or _pv_ext(p) in PV_EXTS:
+            out.append({"path": p, "rev": rev})
+    if not out:
+        return None
+    ts = time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime()) + ".000Z"
+    o = {"type": "assistant", "isSidechain": False, "timestamp": ts, "cwd": cwd or "", "message": {"role": "assistant", "content": []}, "pcrFiles": out}
+    return json.dumps(o, ensure_ascii=False) + "\n"
+
+
+def pv_acp_paths(tc):
+    """ACP の終わった道具（tool_call と update を重ねた物）→ 書いたファイルの道（content の diff の path・書き換える道具の locations）。"""
+    out = [_str(c.get("path")) for c in (tc.get("content") if isinstance(tc.get("content"), list) else [])[:50]
+           if isinstance(c, dict) and c.get("type") == "diff"]
+    if _str(tc.get("kind")) in ("edit", "move"):   # 読む・探す道具の locations は書いたファイルでない
+        out += [_str(x.get("path")) for x in (tc.get("locations") if isinstance(tc.get("locations"), list) else [])[:50] if isinstance(x, dict)]
+    return list(dict.fromkeys(p for p in out if p))
+
+
+def pv_codex_paths(it):
+    """Codex の CLI（app-server）の終わった項目 → 作ったファイルの道。"""
+    if it.get("type") == "fileChange" and it.get("status") == "completed":
+        out = []
+        for c in (it.get("changes") if isinstance(it.get("changes"), list) else [])[:50]:
+            kind = c.get("kind") if isinstance(c, dict) else None
+            kind = kind if isinstance(kind, dict) else {"type": kind}
+            if isinstance(c, dict) and kind.get("type") != "delete":
+                out.append(_str(kind.get("move_path")) or _str(c.get("path")))
+        return out
+    if it.get("type") == "imageGeneration" and it.get("status") != "failed":
+        return [_str(it.get("savedPath"))]
+    return []
+
+
+def codex_objs(o):
+    """Codex の記録（rollout）の 1 行 → 物の元。event_msg の item_completed の FileChange（終わった物）と、画像を作った項目（savedPath）。"""
+    p = o.get("payload") if isinstance(o, dict) and o.get("type") == "event_msg" else None
+    it = p.get("item") if isinstance(p, dict) and p.get("type") == "item_completed" else None
+    if not isinstance(it, dict) or it.get("status") != "completed":
+        return []
+    ms = _conv_ms(o.get("timestamp"))
+    rev = "cx:" + (_str(it.get("id")) or _str(o.get("timestamp")))
+    out = []
+    if it.get("type") == "FileChange" and isinstance(it.get("changes"), dict):
+        for path, v in list(it["changes"].items())[:50]:
+            if not isinstance(v, dict) or v.get("type") == "delete":
+                continue
+            d = pv_file_obj(_str(v.get("move_path")) or path, "", ms, rev)
+            if d is None:
+                continue
+            if v.get("type") == "add" and _pv_ext(d["path"]) == "html" and isinstance(v.get("content"), str) and len(v["content"]) <= PV_FILE_MAX:
+                d["body"] = v["content"]
+            out.append(d)
+    elif it.get("type") == "Extension" and isinstance(it.get("savedPath"), str):
+        d = pv_file_obj(it["savedPath"], "", ms, rev)
+        if d is not None:
+            out.append(d)
+    return out
+
+
 class ConvTail:
     """会話の記録を後ろから追う。poll() → (始めからか, 新しい塊, "busy"|"idle"|"bad")。
     始め（とファイルが短くなった・入れ替わった時）は後ろの tail バイトだけ読み、切れた頭の行は捨てる。書きかけの最後の行は改行が来るまで出さない。"""
@@ -6304,6 +7223,7 @@ class ConvTail:
         # 行の位置（fbase＝今読んだ束の頭の位置・lstart＝今組んでいる行の頭の位置）を覚え、読み飛ばす重い行（道具の結果の画像）は長さと sha256 だけ控えて
         # （hv）、後で読み直す（R9）。obj_on が偽なら今までと同じ動き
         self.obj_on = False
+        self.pv_on = False   # プレビュー（「preview 1」の接続・obj_on の時だけ）: アーティファクト・Codex の書いたファイル・重い行の書き込みも物の元にする
         self.fbase = self.lstart = self.hv = None
         self.opend = collections.OrderedDict()   # 書く道具の呼び出しの id → (道, 作業フォルダ)（結果が来たら物にする）
 
@@ -6370,7 +7290,7 @@ class ConvTail:
                 self._hv_add(part)
                 got = self._hv_end()
                 if got is not None:
-                    out.append(got)
+                    out += self._pv_heavy(got[2]) if got[2].get("pv") else [got]
                 self.skip, self.buf = False, b""
                 continue
             line, self.buf = self.buf + part, b""
@@ -6378,7 +7298,7 @@ class ConvTail:
                 self._hv_begin(line)
                 got = self._hv_end()
                 if got is not None:
-                    out.append(got)
+                    out += self._pv_heavy(got[2]) if got[2].get("pv") else [got]
                 continue
             if not any(w in line for w in self.want):
                 continue
@@ -6391,11 +7311,13 @@ class ConvTail:
                 got = [conv_at(b, (self.lstart, k)) for k, b in enumerate(got)]
             if self.obj_on and self.lstart is not None and self.parse is conv_blocks:   # 物の元（画像は行の位置と sha256 を添える）
                 sha = None
-                for d in conv_objs(o, self.opend):
+                for d in conv_objs(o, self.opend, preview=self.pv_on):
                     if d["k"] == "j":
                         sha = sha or hashlib.sha256(line).hexdigest()
                         d.update(off=self.lstart, len=len(line), sha=sha)
                     got = got + [("o", d["ms"], d)]
+            elif self.pv_on and self.lstart is not None and isinstance(self.parse, CodexParse):
+                got = got + [("o", d["ms"], d) for d in codex_objs(o)]
             if any(b[0] == "m" for b in got):
                 self.meta = [b for b in got if b[0] == "m"][-1][2]
                 got = [b for b in got if b[0] != "m"]
@@ -6410,6 +7332,29 @@ class ConvTail:
         if self.obj_on and self.lstart is not None and self.parse is conv_blocks and len(head) <= OBJ_LINE_MAX \
                 and _IMG_USER.search(head[:4000]) and _IMG_BLOCK.search(head):
             self.hv = {"off": self.lstart, "len": len(head), "sha": hashlib.sha256(head)}
+        elif self.obj_on and self.pv_on and self.lstart is not None and len(head) <= OBJ_LINE_MAX and self._pv_head(head[:CONV_LINE_MAX]):
+            self.hv = {"off": self.lstart, "len": len(head), "sha": hashlib.sha256(head), "pv": True}
+
+    def _pv_head(self, head):
+        """プレビュー: 重い行でも物の元を読むか＝書く道具の呼び出し・控えている呼び出しの結果（Claude）・ファイルを書いた項目（Codex）。"""
+        if self.parse is conv_blocks:
+            return bool(PV_HEAD_RE.search(head)) or any(k.encode("utf-8", "replace") in head for k in self.opend)
+        return isinstance(self.parse, CodexParse) and b'"item_completed"' in head and (b'"FileChange"' in head or b'"Extension"' in head)
+
+    def _pv_heavy(self, hv):
+        """プレビュー: 重い行を読み直して（長さ・sha256 を確かめて）物の元だけ取り出す（会話の塊には今まで通り出さない）。
+        後ろの結果の行が続けて照らせるよう、読み飛ばした直後（この束の中）で読む。"""
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(hv["off"])
+                line = f.read(hv["len"])
+            if len(line) != hv["len"] or not hmac.compare_digest(hashlib.sha256(line).hexdigest(), hv["sha"]):
+                return []
+            o = json.loads(line.decode("utf-8"))
+        except (OSError, ValueError, UnicodeDecodeError, RecursionError):
+            return []
+        got = codex_objs(o) if isinstance(self.parse, CodexParse) else [d for d in conv_objs(o, self.opend, preview=True) if d["k"] != "j"]
+        return [("o", d["ms"], d) for d in got]
 
     def _hv_add(self, chunk):
         hv = self.hv
@@ -6425,7 +7370,7 @@ class ConvTail:
         hv, self.hv = self.hv, None
         if hv is None:
             return None
-        return ("O", 0, {"off": hv["off"], "len": hv["len"], "sha": hv["sha"].hexdigest()})
+        return ("O", 0, {"off": hv["off"], "len": hv["len"], "sha": hv["sha"].hexdigest(), "pv": hv.get("pv", False)})
 
     def _expand(self, blocks):
         """重い行のカード（"O"）を、行を読み直して（長さ・sha256 を確かめて）物の元（"o"）に開く。読み直せない行は捨てる。"""
@@ -14678,6 +15623,9 @@ class LiveCodex(LiveRpc):
                     self.ag._append(self.tid, live_tool_line("mcp", "%s.%s" % (_str(it.get("server")), _str(it.get("tool")))))
                 elif k == "dynamicToolCall":
                     self.ag._append(self.tid, live_tool_line(_str(it.get("tool")) or "tool", ""))
+                wrote = pv_record_line(pv_codex_paths(it), getattr(self, "cwd", ""), _str(it.get("id")))   # プレビュー: 書いたファイル・作った画像
+                if wrote:
+                    self.ag._append(self.tid, wrote)
             except OSError:
                 pass
         elif m == "turn/completed":
@@ -15496,6 +16444,9 @@ class LiveAcp(LiveRpc):
                 desc = " ".join(str(x) for x in cmd) if isinstance(cmd, list) else _str(cmd) or _str(cur.get("title"))
                 try:
                     self.ag._append(self.tid, live_tool_line(AGY_TOOL_NAME.get(_str(cur.get("kind")), _str(cur.get("kind")) or "tool"), desc))
+                    wrote = pv_record_line(pv_acp_paths(cur), getattr(self, "cwd", ""), tid)   # プレビュー: 道具が書いたファイル
+                    if wrote:
+                        self.ag._append(self.tid, wrote)
                 except OSError:
                     pass
 
@@ -15857,7 +16808,7 @@ def conv_state():
     追う会話ごとの状態は "ws"（lid → 1 会話分の状態＝この関数と同じ形の辞書）に持つ。接続の側の "gen" は番の通し（会話をまたいで
     重ならない）・"rr" は見回りの回り番。1 会話分の辞書は lid・tail・path・gen・seq・st・at・q… を使い、subs・v2・side_on は見回りの度に接続の側から写す。"""
     return {"al": False, "alsent": {}, "cbq": False, "pres": False, "v4": False, "prsent": {}, "ka": False, "kasent": {}, "proj": False, "pver": None, "pasent": {}, "plist": frozenset(), "arch": False, "aver": None, "smeta": False, "smsent": {}, "side_on": False, "subs": False, "lsig": None, "lat": -1e9, "lid": None, "tail": None, "path": None, "gen": 0, "seq": 0, "st": None,
-            "at": -1e9, "pat": -1e9, "started": False, "q": [], "want_st": None, "err": None, "ws": {}, "rr": 0}
+            "at": -1e9, "pat": -1e9, "started": False, "q": [], "want_st": None, "err": None, "ws": {}, "rr": 0, "preview": False}
 
 
 # ---- 会話ごとの作業フォルダ・作った時刻・git の枝（caps の ` smeta`・`smeta 1` を言った接続へだけ・Wa-Ai の一覧を作業フォルダ別・作った順で並べるため）
@@ -31588,6 +32539,8 @@ class Server:
         self.objs = ObjStore()   # 会話ごとの物の控え（co の番号 → 出どころ）
         self.obj_sem = threading.BoundedSemaphore(OBJ_WORKERS)   # 同時に用意する物の数（サーバー全体）
         self.obj_active = 0   # 用意のスレッドが今持っている枠の数（timeout・切れた後も、読み・縮めを終えるまで持つ）
+        self.previews = PreviewStore()   # プレビューの束の控え（置き場の previews/・「preview 1」の接続が物を見つけた時だけ書く）
+        self.pv_worker = PreviewWorker()
         self.fronter = fronter or (lambda target: ("error", ["札の係が無い"]))
         self.fronted = []
         self.csaid = []   # 会話のパネルから打った訳 (端末, 番号, 語, 候補の頭 or None)＝その端末の今の接続が送る
@@ -32939,6 +33892,7 @@ class Server:
             budget, sbudget, polls = [CONV_BURST], [CONV_BURST], [1 if len(ws) == 1 else MWATCH_POLLS]
             for w in ws[cv["rr"]:] + ws[:cv["rr"]]:
                 w["side_on"], w["v2"], w["cbq"], w["objfile"] = cv["side_on"], cv.get("v2"), cv.get("cbq", False), cv.get("objfile", False)
+                w["preview"] = cv.get("preview", False)
                 try:
                     self._tell_one(send, cv, w, now, budget, polls, sbudget)
                 except Exception as e:   # noqa: BLE001 — 1 会話の失敗でほかの会話の見回りを止めない（中身は書かない）
@@ -32978,6 +33932,10 @@ class Server:
                 send(body)
             del w["hq"][:k]
             budget[0] -= k
+        if w.get("pvlate"):   # プレビュー: 待ちきれずに後回しにした束ができたら、後ろへ足す
+            for job in [j for j in w["pvlate"] if j.done]:
+                w["pvlate"].remove(job)
+                w["q"].append(job)
         if w["q"]:   # 見始めの塊は CONV_BURST ずつ（遅い道で画像と音を止めない）
             self._conv_flush(send, w, budget)
             return
@@ -33018,6 +33976,7 @@ class Server:
             w["started"], w["seq"], w["st"], w["q"] = True, 0, None, []
             conv_more_reset(w)   # cmore: 前の番の位置の控え・送りかけの前の塊は捨てる
             w["osent"] = {}   # この番で出した物の番号 → 大きさ（同じ物は大きさが変わった時だけもう一度出す）
+            w["pvlate"], w["pvhtml"] = [], {}   # プレビュー: 後回しの束・作り直しの元は番ごと
             w["cperm"] = w["cdraft"] = None   # パネルを空にしたスマホへ許可の問い・書きかけを送り直す
             send("conv %s %d start" % (w["lid"], w["gen"]))
         if w["tail"] is None or now - w["pat"] >= CONV_FIND_S:
@@ -33048,6 +34007,7 @@ class Server:
         if isinstance(w["tail"], AntigravityTail):   # カードの busy（カードを引き直す CONV_FIND_S ごとに新しくなる）を読み手へ
             w["tail"].busy = bool((w.get("scard") or {}).get("busy"))
         w["tail"].obj_on = objs_on(w.get("v2"))   # sessions 11 の接続だけ、読み手が物の元（"o"）を足す
+        w["tail"].pv_on = bool(w["tail"].obj_on and w.get("preview"))
         reset, blocks, st = w["tail"].poll()
         if isinstance(w["tail"], AntigravityTail) and blocks and len(w["tail"].bidx) == len(blocks):   # cmore: 塊に step の番号を添える
             blocks = [conv_at(b, (i, 0)) if i is not None else b for b, i in zip(blocks, w["tail"].bidx)]
@@ -33135,20 +34095,39 @@ class Server:
         if not on:
             return [b for b in blocks if b[0] != "o"]
         card, lid, osent = w.get("scard"), w["lid"], w.setdefault("osent", {})
+        pv = bool(w.get("preview"))
         extra = []
         if isinstance(w["tail"], AntigravityTail) and card is not None:   # Antigravity の成果物（brain/<会話>/ 直下と記録の media）
             ao = w.get("aobjs")
-            bdir = agy_brain_dir(card)
+            bdir, borrowed = agy_brain_dir(card), False
+            if bdir is None and pv and card.get("agres") and card.get("agyid"):   # プレビュー: 借りた会話は道具が書いた HTML だけ
+                bdir = agy_brain_dir({"lid": "local_" + card["agyid"], "src": "gemini", "file": w.get("path")})
+                borrowed = True
             if bdir and (ao is None or ao.bdir != bdir):
                 f = card.get("file")
                 ao = w["aobjs"] = AgyObjs(bdir, dbpath=f if isinstance(f, str) and f.endswith(".db") else None)
             if ao is not None:
+                ao.pv, ao.tools_only = pv, borrowed or ao.tools_only
                 extra = [("o", d["ms"], d) for d in ao.scan()]   # 作った最初の 1 回はすぐ見る（at が遠い昔）・以後は OBJ_SCAN_S ごと
-        out, drop, placed = [], {}, []
+        out, drop, placed, assets, again = [], {}, [], [], set()
         allow_file_conn = bool(w.get("objfile"))
 
         def reg(b):
             d = b[2]
+            if pv and d.get("k") in ("f", "r") and _pv_ext(d.get("path")) in PV_EXTS and _pv_ext(d.get("path")) != "html":
+                assets.append(d)   # 隣のファイルが書かれた＝同じフォルダのページを作り直す
+            if d.get("k") == "r" or (d.get("k") == "a" and not pv):
+                return None
+            if pv and (d.get("k") == "a" or (d.get("k") == "f" and _pv_ext(d.get("path")) == "html")):
+                job = self._pv_submit(w, b, card, drop)
+                if job is not None and d.get("k") == "f":
+                    again.add(job.oid)
+                    pages = w.setdefault("pvhtml", {})
+                    pages.pop(job.oid, None)
+                    pages[job.oid] = ("o", b[1], {k: d.get(k) for k in ("k", "ms", "path", "cwd", "mode", "rev")})
+                    while len(pages) > PV_WATCH_KEEP:
+                        pages.pop(next(iter(pages)))
+                return job
             if not allow_file_conn and d.get("k") == "f" and d.get("send") and not _obj_ext(d.get("path")):
                 return None
             try:
@@ -33173,9 +34152,89 @@ class Server:
                 placed.append((b[2].get("step"), got))
         if placed:
             out = obj_merge(out, bidx if bidx is not None and len(bidx) == len(out) else None, placed)
+        if assets and w.get("pvhtml"):   # プレビュー: ページより後に css・js・画像が書かれた＝作り直して、変わっていればカードを置き換える
+            under = [os.path.normcase(os.path.abspath(os.path.join(_str(d.get("cwd")), d["path"]))) for d in assets]
+            for oid, b in list(w["pvhtml"].items()):
+                folder = os.path.normcase(os.path.dirname(os.path.abspath(b[2]["path"]))) + os.sep
+                if oid not in again and any(p.startswith(folder) for p in under):
+                    job = self._pv_submit(w, b, card, drop)
+                    if job is not None:
+                        out.append(job)
         if drop:
             log("物: 出さなかった %d 件（%s）" % (sum(drop.values()), "・".join("%s %d" % kv for kv in sorted(drop.items()))))
         return out
+
+    def _pv_submit(self, w, b, card, drop):
+        """プレビュー: 物の元（b＝"o" の塊）の束を別のスレッドで作り始め、送り待ちに置く PvWait を返す（出せない道・待ちが一杯は None）。"""
+        lid, d, jpath = w["lid"], b[2], w.get("path")
+        try:
+            oid = pv_oid(lid, d)
+        except (ObjErr, OSError, ValueError) as e:
+            why = getattr(e, "why", "作れない")
+            drop[why] = drop.get(why, 0) + 1
+            return None
+        job = PvWait(b[1], oid)
+        previews, objs = self.previews, self.objs
+
+        def run():
+            try:
+                meta = pv_make(previews, oid, d, card)
+                again_from = {k: d.get(k) for k in ("k", "path", "cwd", "mode")} if d.get("k") == "f" else None
+                objs._put(lid, oid, {"k": "w", "kind": "w", "name": meta["title"], "d": again_from})
+                job.got = (meta["title"], meta["size"], meta["digest"], meta.get("kind"))
+            except ObjErr as e:
+                job.word, job.why = e.word, e.why
+            except Exception as e:   # noqa: BLE001 — 型の名前だけ（道・名前は書かない）
+                job.word, job.why = "error", type(e).__name__
+            job.done = True
+
+        def take(cv):
+            """できた束 → 物の塊（同じ番で同じ中身はもう出さない）か None。"""
+            osent = cv.setdefault("osent", {})
+            if job.got is not None:
+                title, size, digest, kind = job.got
+                if osent.get(oid) == (size, digest):
+                    return None
+                osent[oid] = (size, digest)
+                # 題にタブ・改行は無い（pv_title）。後ろの欄＝アーティファクトだけ「a」・中身の印（sha256 の頭 16 桁＝大きさが同じ書き直しも端末が見分ける）
+                return ("o", job.ms, "%s\tw\t%d\t%s%s\t%s" % (oid, size, title, "\ta" if kind == "artifact" else "", digest[:16]))
+            if d.get("k") == "f" and job.word != "deny":   # 束にできない HTML は今まで通りのカード（種類 h）で
+                try:
+                    hoid, kind, size, name = objs.register(lid, d, card, jpath)
+                    if osent.get(hoid) == size:
+                        return None
+                    osent[hoid] = size
+                    return ("o", job.ms, "%s\t%s\t%d\t%s" % (hoid, kind, size, name))
+                except ObjErr:
+                    pass
+            log("物: プレビューを出さなかった（%s）" % job.why)
+            return None
+        job.take = take
+        if not self.pv_worker.submit(run):
+            drop["待ちが一杯"] = drop.get("待ちが一杯", 0) + 1
+            return None
+        return job
+
+    @staticmethod
+    def _pv_settle(cv, n):
+        """送り待ちの頭 n 個の中の作り中の束を塊に直す → 今送れる数。まだの束があればその手前まで・PV_WAIT_S を超えた束は後回し（pvlate）。"""
+        q, i = cv["q"], 0
+        while i < len(q) and i < n:
+            job = q[i]
+            if not isinstance(job, PvWait):
+                i += 1
+            elif job.done:
+                got = job.take(cv)
+                if got is None:
+                    del q[i]
+                else:
+                    q[i] = got
+                    i += 1
+            elif time.monotonic() - job.at > PV_WAIT_S:
+                cv.setdefault("pvlate", []).append(q.pop(i))
+            else:
+                return i
+        return i
 
     def _cmore(self, cv, dev, lid, gen, seq, n):
         """cmore: 見ている会話の前の塊を読み、cbo の行と終わりの cme をその会話の送り待ち（hq）に積む（見回りが CONV_BURST ずつ送る）。
@@ -33204,7 +34263,7 @@ class Server:
             return "stop"
         return "busy" if xf is not None else None
 
-    def _obj_begin(self, dev, lid, oid, allow_file=False):
+    def _obj_begin(self, dev, lid, oid, allow_file=False, preview=False):
         """物の中身を別のスレッドで用意する（縮める・読むのに接続のスレッドを止めない）。xf＝この接続の運びの状態（_tell_obj が送る）。"""
         xf = {"lid": lid, "oid": oid, "state": "work", "at": time.monotonic(), "dev": dev, "cancel": False, "put": False, "off": 0, "end": False}
         if not self.obj_sem.acquire(blocking=False):
@@ -33219,7 +34278,7 @@ class Server:
                 jpath = conv_file(card, self.conv_root, self.agents) if card is not None else None
                 if xf["cancel"]:
                     raise ObjErr("gone")
-                data, name, kind = self.objs.load(lid, oid, card, jpath, allow_file=allow_file)
+                data, name, kind = self.objs.load(lid, oid, card, jpath, allow_file=allow_file, previews=self.previews if preview else None)
                 xf.update(data=data, name=name, kind=kind, sha=hashlib.sha256(data).hexdigest(), state="ready")
             except ObjErr as e:
                 xf.update(word=e.word, why=e.why, state="fail")
@@ -33407,6 +34466,7 @@ class Server:
         budget（1 要素の list）＝この見回りで会話をまたいで送れる塊の残り（無ければ CONV_BURST まで）。"""
         gen = cv["gen"]
         n = CONV_BURST if budget is None else max(0, min(CONV_BURST, budget[0]))
+        n = Server._pv_settle(cv, n)   # プレビュー: 作り中の束は順番を保って少しだけ待つ
         for b in cv["q"][:n]:
             kind, ms, text = b
             cv["seq"] += 1
@@ -33414,8 +34474,9 @@ class Server:
                 conv_more_note(cv, cv["seq"], b.at)
             conv_sug_note(cv, kind, cv["seq"], text, getattr(b, "tail", None))   # 最後の返事の塊（選択ボタンの元）
             if kind == "o":   # 物の塊＝「co <番> <通し> <時刻 ms> <oid> <種類 i|m|h|p> <大きさ> <名前の base64url>」（text＝oid\t種類\t大きさ\t名前・中身は送らない）
-                oid, okind, size, name = text.split("\t", 3)
-                send("co %d %d %d %s %s %s %s" % (gen, cv["seq"], ms, oid, okind, size, _b64(name, 100)))
+                # プレビュー（種類 w）だけ、名前の後ろに欄が付く（アーティファクトの「a」・中身の印。名前にタブは無い）
+                oid, okind, size, name, *more = text.split("\t")
+                send("co %d %d %d %s %s %s %s%s" % (gen, cv["seq"], ms, oid, okind, size, _b64(name, 100), "".join(" " + x for x in more)))
                 continue
             send("cb %d %d %s %d %s" % (gen, cv["seq"], kind, ms, _b64(text, CONV_TEXT)))
             if kind == "u" and getattr(b, "q", False) and cv.get("cbq"):   # 作業中に送った発言の印（cb の直後・同じ通し）
@@ -37135,7 +38196,7 @@ class Server:
                 (" model cmany cmperm" if self.model_ok else "") + (" usage usage2" if self.usage is not None else "") + \
                 (" native" if self.natives is not None or self.cliall is not None else "") + \
                 (" cliallsel" if self.cliall is not None else "") + (" clisay clisay2 clisaynl clisaynl2 clistop" + (" clidlg" if self.cliall is not None else "") + (" cliqb" if self.cliall is not None and getattr(self.cliall, "qb_on", lambda: False)() else "") if self.clisay_ok(route) else "") + \
-                (" nsay cxnote" if self.codex is not None else "") + " objs objfile" + \
+                (" nsay cxnote" if self.codex is not None else "") + " objs objfile preview" + \
                 (" cxmodel" if self.natives is not None and self.model_ok else "") + \
                 (" clilive cliagy cliauth cliauth2 cliopts clinew2 agyboost permkinds permmark cliacp climkdir clicap" + (" sug sugw" if self._sug_on() else "") if self.agents is not None and self.conv_say else "") + \
                 (" clinew3" if self.agents is not None and self.conv_say and self.slash is not None else "") + \
@@ -37890,12 +38951,12 @@ class Server:
                                 cv_at = 0.0
                         elif cmd in ("tnew", "tconv", "tin", "tsize", "tclose"):   # ターミナル（打った字・出た字は記録に書かない）
                             tm = self._term_cmd(conn, key, nonce, tm, cmd, args, dev, route, peer)
-                        elif cmd == "objfile":   # caps objfile: SendUserFile の汎用ファイル（種類 f）を読む端末＝言った接続にだけ送る
+                        elif cmd in ("objfile", "preview"):   # caps objfile（汎用ファイル f）・caps preview（プレビューの束 w）: 読む端末＝言った接続にだけ送る
                             if self.cards is not None and route != "ble":
                                 if cv is None:
                                     cv = conv_state()
-                                prev = bool(cv.get("objfile", False))
-                                cv["objfile"] = args[0]
+                                prev = bool(cv.get(cmd, False))
+                                cv[cmd] = args[0]
                                 if args[0] and not prev and cv.get("ws"):
                                     for w in cv["ws"].values():
                                         w["tail"] = None
@@ -38294,7 +39355,7 @@ class Server:
                         elif cmd == "oget":   # 物を取る（中身は oput・odat・oend・取れない時は oerr・道はスマホ・PC に言わせない）
                             word = self._obj_gate(route, cv, xf)
                             if word is None:
-                                xf = self._obj_begin(dev, *args, allow_file=bool(cv and cv.get("objfile")))
+                                xf = self._obj_begin(dev, *args, allow_file=bool(cv and cv.get("objfile")), preview=bool(cv and cv.get("preview")))
                                 word = "busy" if xf is None else None
                             if word is not None:
                                 log("物: %s の頼みは %s" % (dev, word))
@@ -39971,6 +41032,38 @@ def keep_admin(keys, name):
     return keep
 
 
+def carried_path(kpath=None):
+    return os.path.join(os.path.dirname(kpath or key_path()), "admin-carried.json")
+
+
+def carried_read(kpath=None):
+    """つなぎ直しの控え → {名前: (前の鍵の印, 新しい鍵の印)}。無い・読めない・形が違う＝入れない（知らせる側）。"""
+    try:
+        with open(carried_path(kpath), encoding="utf-8") as f:
+            raw = json.load(f)
+    except (OSError, ValueError, RecursionError):
+        return {}
+    return {n: (v["from"], v["to"]) for n, v in (raw.items() if isinstance(raw, dict) else ())
+            if isinstance(v, dict) and isinstance(v.get("from"), str) and isinstance(v.get("to"), str)}
+
+
+def carried_note(keys, name, new, path=None):
+    """pair の道が admin の印を引き継いだ事を控える（AdminWatch が知らせない）。keys.json を書く**前**に呼ぶ＝サーバーが先に読んでも間に合う。
+    通し番号が両方分かっていて違う＝別のスマホに替わった: 控えない（知らせる）。鍵そのものは書かない・書けなければ知らせる側。"""
+    old = keys.get(name)
+    if old is None or isinstance(old, bytes) or not new.admin:
+        return
+    if old.serial and new.serial and old.serial != new.serial:
+        log("pair し直し: %s は前と違う電話＝admin の知らせは止めない" % name)
+        return
+    notes = {n: {"from": a, "to": b} for n, (a, b) in carried_read(path).items() if n in keys}
+    notes[name] = {"from": own_mark(_key_of(old)), "to": own_mark(new.key)}
+    try:
+        _write_json(notes, carried_path(path))
+    except OSError as e:
+        log("pair し直し: 引き継ぎの控えを書けない（%s）＝admin の知らせが出る" % type(e).__name__)
+
+
 def pair_commit(name, path=None, ppath=None, clock=time.time):
     """足す PC で: スマホが受け取った後に、保留の鍵を本番（keys.json）へ移す。保留が無い・10 分を過ぎた時は何もしない。"""
     pend = _read_pending(ppath)
@@ -39979,7 +41072,9 @@ def pair_commit(name, path=None, ppath=None, clock=time.time):
         _write_json({k: v for k, v in pend.items() if v["until"] >= clock()}, ppath or pending_path())
         raise SystemExit("保留の鍵がありません（pair-export から 10 分を過ぎた・別の名前）＝ pair-export からやり直す")
     keys = load_keys(path)
-    keys[name] = Entry(bytes.fromhex(p["key"]), p["addr"], None, None, keep_admin(keys, name))
+    ent = Entry(bytes.fromhex(p["key"]), p["addr"], None, None, keep_admin(keys, name))
+    carried_note(keys, name, ent, path)
+    keys[name] = ent
     save_keys(keys, path)
     _write_json(pend, ppath or pending_path())
     return p["addr"]
@@ -40375,7 +41470,9 @@ def pair(name, serial=None, port=PORT, adb=None, runner=run, path=None, addr=Non
     if rc != 0 or "result=-1" not in out:
         raise SystemExit("アプリへ渡せませんでした（アプリを1回開いてから・USB デバッグを許してから）: %s" % mask_secrets(out.strip())[:300])
     keys = load_keys(path)
-    keys[name] = Entry(key, addr, serial, phone_bt, keep_admin(keys, name))
+    ent = Entry(key, addr, serial, phone_bt, keep_admin(keys, name))
+    carried_note(keys, name, ent, path)
+    keys[name] = ent
     save_keys(keys, path)
     m = re.search(r'data="([^"]*)"', out or "")
     return key, {"serial": serial, "addr": addr, "pc": pc_addr, "bt": bt, "phone_bt": phone_bt, "host": host, "label": label,
@@ -41945,7 +43042,7 @@ def main(argv=None):
                 log("自分の端末: 外れていた印を戻せない（%s）＝今の印のまま" % type(e).__name__)
             srv.own = lambda dev, kc=srv.keys: dev in own_names(kc(), kpath=kc.path)
             srv.own_toast = cfg.get("own_toast") is True
-            watch = AdminWatch(notifier, own=lambda keys, kp=kp: own_names(keys, kpath=kp))
+            watch = AdminWatch(notifier, own=lambda keys, kp=kp: own_names(keys, kpath=kp), carried=lambda kp=kp: carried_read(kp))
             watch(srv.keys())
             srv.keys.on_load = watch
             if public_lan():   # 新しい端末・初めてのネットワークを知らせる（Slack がある台は Slack へ・送れなければ PC の画面）

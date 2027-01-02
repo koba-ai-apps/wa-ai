@@ -61,6 +61,11 @@ impl Caps {
         self.can_objs() && self.has("objfile")
     }
 
+    /// HTML・アーティファクトのプレビューの束（種類 `w`・`preview 1`・caps `preview`）を受け取れる。言わないサーバーへは `preview 1` を送らない。
+    pub fn can_preview(&self) -> bool {
+        self.can_objs() && self.has("preview")
+    }
+
     /// 新しい Antigravity の会話の最初の文の頭に `/boost `・`/swarm ` を付けて始められる（サーバー・caps `agyboost`）。
     pub fn can_agy_boost(&self) -> bool {
         self.can_clinew2() && self.can_cli_agy() && self.has("agyboost")
@@ -404,6 +409,7 @@ impl Caps {
             "slash" => self.can_slash(),
             "oget" => self.can_objs(),
             "objfile" => self.can_objfile() && line.split(' ').count() == 2 && matches!(a1, "0" | "1"),
+            "preview" => self.can_preview() && line.split(' ').count() == 2 && matches!(a1, "0" | "1"),
             "say" => self.can_reply(),
             "choose" => self.can_choose(),
             "hint" => self.can_hint(),

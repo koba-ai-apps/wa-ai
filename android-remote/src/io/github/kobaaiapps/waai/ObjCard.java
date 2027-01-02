@@ -4,6 +4,10 @@ import io.github.kobaaiapps.waai.core.Msg;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -34,6 +38,7 @@ import io.github.kobaaiapps.waai.core.Objs;
  * <li>画像（i）: 全画面の拡大（つまんで拡大・保存）。</li>
  * <li>Markdown（m）: 全画面の読む画面（今の Md の描き方で本文・保存・閉じる）。</li>
  * <li>HTML（h）・PDF（p）: 端末のアプリへ渡す（HTML をこのアプリの中で動かさない）。</li>
+ * <li>プレビュー（w・サーバーが preview を言う時）: 束を受け取り、全画面の隔離した WebView で動かす（{@link PreviewDialog}）。</li>
  * </ul>
  * 取れない時（oerr の語）はカードの 2 つ目の字に短い訳（Objs.errNote）・押すともう一度頼む。色はスキンの役（p.fg・p.muted・p.line・p.accentText）だけ（取れなかった訳は今まで通り p.hotText）。
  * <p>
@@ -96,6 +101,7 @@ final class ObjCard {
         final Objs.Status st = h.status(b);
         final boolean err = st.state == Objs.State.ERR;
         final boolean wait = st.state == Objs.State.LOADING && h.opening(b.oid);   // 押して待っている間だけ（待ちが消えれば出ない）
+        if (b.okind == 'w') return previewCard(h, b, st, err, wait);
         LinearLayout a = new LinearLayout(c);
         a.setOrientation(LinearLayout.HORIZONTAL);
         a.setGravity(Gravity.CENTER_VERTICAL);
@@ -145,6 +151,94 @@ final class ObjCard {
         col.addView(slot, lp);
         picture(h, slot, col, b, st);
         return col;
+    }
+
+    /** プレビュー（種類 w）のカード: アイコン＋題（2 行目に「アーティファクト」か、取り込み中・取れなかった訳）＋「プレビュー」。 */
+    private static View previewCard(final Host h, final Conv.Block b, Objs.Status st, boolean err, boolean wait) {
+        final Context c = h.ctx();
+        final Style.Pal p = h.pal();
+        LinearLayout a = new LinearLayout(c);
+        a.setOrientation(LinearLayout.HORIZONTAL);
+        a.setGravity(Gravity.CENTER_VERTICAL);
+        a.setBackground(h.frame());
+        a.setMinimumHeight(h.dp(48));
+        a.setPadding(h.dp(10), h.dp(3), h.dp(10), h.dp(3));
+        ImageView icon = new ImageView(c);
+        icon.setImageDrawable(windowIcon(p.accentText, h.dp(22), h.dp(18), h.dp(2)));
+        icon.setScaleType(ImageView.ScaleType.CENTER);
+        icon.setPadding(0, 0, h.dp(8), 0);
+        a.addView(icon, new LinearLayout.LayoutParams(h.dp(36), -2));
+        LinearLayout mid = new LinearLayout(c);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        TextView name = label(h, b.text, p.fg, Style.T_SMALL);
+        name.setMaxLines(1);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        mid.addView(name);
+        String say = Msg.t("obj.preview") + " " + b.text;
+        if (b.artifact) say += Msg.t("usage.sep") + Msg.t("obj.artifact");
+        if (err || wait) {
+            TextView note = label(h, err ? Objs.errNote(st.word) + Msg.t("objc.retry_tap") : Msg.t("objc.importing"), err ? p.hotText : p.muted, Style.T_SMALL - 1);
+            mid.addView(note);
+            say += Msg.t("usage.sep") + (err ? Objs.errNote(st.word) : Msg.t("objc.importing_short"));
+        } else if (b.artifact) {
+            mid.addView(label(h, Msg.t("obj.artifact"), p.muted, Style.T_SMALL - 2));
+        }
+        a.addView(mid, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView go = label(h, Msg.t("obj.preview"), p.accentText, Style.T_SMALL);
+        go.setTypeface(Style.bold(c));
+        go.setPadding(h.dp(8), 0, 0, 0);
+        a.addView(go, new LinearLayout.LayoutParams(-2, -2));
+        a.setContentDescription(say + Msg.t("objc.tap_open"));
+        a.setClickable(true);
+        a.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.open(b);
+            }
+        });
+        return a;
+    }
+
+    /** 画面の形のアイコン（角の丸い枠と、上のバーの線）。 */
+    private static Drawable windowIcon(int color, final int w, final int h, final int stroke) {
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(color);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(stroke);
+        return new Drawable() {
+            @Override
+            public void draw(Canvas cv) {
+                Rect r = getBounds();
+                float half = stroke / 2f;
+                cv.drawRoundRect(r.left + half, r.top + half, r.right - half, r.bottom - half, stroke * 1.5f, stroke * 1.5f, paint);
+                float bar = r.top + r.height() * 0.32f;
+                cv.drawLine(r.left + half, bar, r.right - half, bar, paint);
+            }
+
+            @Override
+            public int getIntrinsicWidth() {
+                return w;
+            }
+
+            @Override
+            public int getIntrinsicHeight() {
+                return h;
+            }
+
+            @Override
+            public void setAlpha(int alpha) {
+                paint.setAlpha(alpha);
+            }
+
+            @Override
+            public void setColorFilter(ColorFilter f) {
+                paint.setColorFilter(f);
+            }
+
+            @Override
+            public int getOpacity() {
+                return PixelFormat.TRANSLUCENT;
+            }
+        };
     }
 
     /** カードの下の画像（覚えた縮めた画像があればすぐ・受け取った物は裏で縮めて・まだ無ければカード〈seen〉が見える所に来たら頼む）。 */

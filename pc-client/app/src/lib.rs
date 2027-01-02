@@ -10,6 +10,7 @@
 //! - `pane_store`: 真ん中の枠の並び（どの会話をどの枠に・境目の位置）と、Wa-Ai のウィンドウの外へ出した会話のウィンドウの保存
 //! - `winpos`: ウィンドウの位置まわり（外へ出したウィンドウの置き場所・モニターの縁・ウィンドウどうしへの吸い付き・覚えた位置が見えない時の戻し方）
 //! - `preset_store`: 新しい会話のプリセット（よく使う選びの組み合わせ）の保存
+//! - `preview`: HTML・アーティファクトのプレビュー（束を記憶の中で開き、この PC の中だけの小さな配布サーバーからブラウザへ出す）
 //! - `enroll`: 自分の台の自動登録（ssh の設定の Host を探してサーバーに鍵を作らせて取り込む・裏のスレッドで1回・設定の「台を探す」のボタン）
 //! - `dwm`: ウィンドウの一番上のバー（OS のタイトルバー）の色をスキンに合わせる（Windows 11 の DWM・効かない OS では何もしない）
 //! - `syslang`: 端末の言葉（Windows の表示言語）を読む（設定の「言葉」の「端末に合わせる」）
@@ -44,6 +45,7 @@ pub mod pairing;
 pub mod pane_store;
 pub mod pointer;
 pub mod preset_store;
+pub mod preview;
 pub mod queue_store;
 pub mod rawkeys;
 pub mod read_store;

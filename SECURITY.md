@@ -37,6 +37,8 @@
 - 連携した端末そのものが盗まれたり、乗っ取られたりする事
 - AI が間違った操作をする事（許可を出す前に内容を読んでください）
 
+**AI が作った画面のプレビュー**: 中のスクリプトは、会話・鍵・ファイル・カメラ・マイクに触れない箱の中で動かし、外への読み込みと送信は止めます。ただし、箱だけでは止まらない仕組み（WebRTC や、別のページへ移ろうとした時の接続）があり、ふつうの形は取り除いていますが、わざと隠した仕掛けがあると、開いた事や画面の中の字が外へ伝わる可能性は残ります。「外の部品を許す」は、作った相手が分からないページでは押さないでください。
+
 鍵の置き場:
 - PC のサーバー: `%USERPROFILE%\.waai`（暗号化していないファイル。本人・SYSTEM・管理者だけが読める設定にします）
 - PC 版: Windows の仕組み（DPAPI）で暗号化して保存
@@ -102,6 +104,8 @@ TLS 1.3; the clients pin the server certificate (SHA-256); every line is signed 
 These do not protect against other software or malware running as the same Windows user reading the key file, a stolen or compromised paired device, or the AI doing something wrong (read before you approve).
 
 Keys are stored in `%USERPROFILE%\.waai` on the server (unencrypted files, restricted to you, SYSTEM and administrators), encrypted with Windows DPAPI in the desktop app, and in the app's private storage on the phone (no extra encryption; set a screen lock).
+
+**Previews of pages made by the AI**: scripts run in a box that can't reach your chats, keys, files, camera or microphone, and loading from or sending to the outside is blocked. A few browser features (WebRTC, and the connection made when a page tries to navigate away) are not fully stopped by the box. Wa-Ai removes the ordinary forms, but a deliberately hidden trick could still reveal that you opened the page, or text shown in it. Don't press “Allow external resources” on a page whose origin you don't know.
 
 ### Lost or stolen device
 Do this **on every PC it was paired with**. A revoked key is refused immediately.

@@ -639,12 +639,12 @@ $ErrorActionPreference = 'SilentlyContinue'
 # サーバーが置き場に作る物（「鍵と記録も消す」はこれだけを消す。置き場は PC 版の設定と同じ所＝丸ごと消さない・足したらここへ）
 PURGE_FILES = (
     "keys.json", "phones.json", "pending.json", "config.json", "cert.pem", "cert-key.pem", "hookperm.key", "wifi-seen.json",
-    "made_dirs.json", "projects.json", "aliases.json", "archived.json", "pc-seen.json", "own-devices.json", "own-pc.done", "seen-devices.json",
+    "made_dirs.json", "projects.json", "aliases.json", "archived.json", "pc-seen.json", "own-devices.json", "admin-carried.json", "own-pc.done", "seen-devices.json",
     "choices.json", "replies.json", "replies-done.json", "ask-steps.json", "codex-queue.json", "srvq.json",
     "choices.seq", "replies.sids", "codex-queue-gone.json", "auth_state.json",
     "qr-req.json", "update-asked.json", "gemini-quota-est.json", "feedback.jsonl", "pc-remote.log", "install.log", "task-filled.xml",
     "screencap.exe", "screencap.src", "chooser.exe", "chooser.src")
-PURGE_DIRS = ("agents", "agy-usage", "usage-probe", "opts-probe", "sug-probe")
+PURGE_DIRS = ("agents", "agy-usage", "usage-probe", "opts-probe", "sug-probe", "previews")
 PURGE_TAIL = re.compile(r"(\.[0-9]+){0,2}\.tmp|\.new|\.pending|\.pending\.bad|\.bad-[0-9-]+|\.[1-9]")   # 書きかけ・控え・回した記録
 
 

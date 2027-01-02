@@ -114,6 +114,8 @@ pub struct Bridge {
     queue_saved: Option<queue_store::QueueFile>,
     /// 物の塊（画像・成果物）の保存と「開く」の置き場・開き方（試験は一時の置き場と記録だけの開き方に替える）。
     obj_files: objs::ObjFiles,
+    /// プレビュー（この PC の中だけの小さな配布サーバーと、ブラウザの開き方・試験は記録だけの開き方に替える）。
+    previews: crate::preview::Previews,
     /// 開いている PC のターミナル（一度に 1 つ・中身はメモリだけ）と、次に開く時の番の数え（開くたびに新しい番）。
     term: Option<term::TermSess>,
     term_seq: u32,
@@ -142,7 +144,7 @@ impl Bridge {
                 c
             })
             .collect();
-        Bridge { pcs, toaster, wake, hidden: false, hidden_since: None, band: None, store: None, rebuild_all: false, startup_note: None, queue_path: None, queue_saved: None, obj_files: objs::ObjFiles::system(), term: None, term_seq: 0, decoder, own_id: own_host_id(), near_path: None, screen_window: None, screen_list: false }
+        Bridge { pcs, toaster, wake, hidden: false, hidden_since: None, band: None, store: None, rebuild_all: false, startup_note: None, queue_path: None, queue_saved: None, obj_files: objs::ObjFiles::system(), previews: crate::preview::Previews::system(), term: None, term_seq: 0, decoder, own_id: own_host_id(), near_path: None, screen_window: None, screen_list: false }
     }
 
     /// 画面共有の別のウィンドウが見えている PC（`main.rs` が `pump` の前に毎回言う）。
@@ -173,6 +175,11 @@ impl Bridge {
     /// 物の保存・開くの置き場と開き方を替える（試験用）。
     pub fn set_obj_files(&mut self, files: objs::ObjFiles) {
         self.obj_files = files;
+    }
+
+    /// プレビューのブラウザの開き方を替える（試験用）。
+    pub fn set_previews(&mut self, previews: crate::preview::Previews) {
+        self.previews = previews;
     }
 
     /// 並んだ文（後で送る）の保存先を決めて、前の起動の分を戻す。以後は並びが変わるたびに書く（登録の無い PC の分は戻さない）。
@@ -725,6 +732,11 @@ impl Bridge {
                     if let Some(p) = self.pcs.get(i) {
                         ui.mkdir_done(&p.st.id, ok, path, text);
                     }
+                    changed = true;
+                }
+                Effect::ObjFile { kind: crate::model::ObjKind::Preview, name, bytes, .. } => {
+                    let (text, ok) = self.previews.open(&name, &bytes);
+                    self.set_band(ui, Band { text, ok }, now);
                     changed = true;
                 }
                 Effect::ObjFile { session, oid, kind, name, bytes, after } => {
@@ -1366,6 +1378,38 @@ mod tests {
             p.rx = None; // スレッドの本物の行（Down 等）は受けない
         }
         b
+    }
+
+    /// プレビューの束は、ファイルへ書かずに配布サーバーへ置いて、ブラウザの開き手へこの PC の中の住所を渡す（試験は記録だけの開き手）。
+    #[test]
+    fn a_preview_bundle_goes_to_the_local_server_and_the_browser_opener_not_to_a_file() {
+        use crate::preview::{Previews, zip::make};
+        let mut b = bridge(&["pc1"]);
+        let opened: Arc<Mutex<Vec<String>>> = Arc::default();
+        let (rec, files_opened) = (opened.clone(), opened.clone());
+        b.set_previews(Previews::with_opener(Arc::new(move |u| {
+            rec.lock().unwrap().push(u.to_owned());
+            Ok(())
+        })));
+        let root = std::env::temp_dir().join(format!("tact-preview-bridge-{}", std::process::id()));
+        b.set_obj_files(objs::ObjFiles {
+            temp: root.join("temp"),
+            downloads: root.join("dl"),
+            open: Arc::new(move |p| {
+                files_opened.lock().unwrap().push(p.display().to_string());
+                Ok(())
+            }),
+        });
+        let meta = br#"{"v":1,"title":"t","entry":"index.html","url":"","ext":0,"kind":"html"}"#;
+        let bytes = Arc::new(make::zip(&[make::file("_waai.json", meta), make::file("index.html", b"<p>x</p>")]));
+        let mut ui = UiState::new(None);
+        let effect = Effect::ObjFile { session: "s".into(), oid: "0123456789ab".into(), kind: crate::model::ObjKind::Preview, name: "mock".into(), bytes, after: objs::ObjAfter::Open };
+        assert!(b.run(vec![(0, effect)], &mut ui, Instant::now()));
+        let got = opened.lock().unwrap().clone();
+        assert_eq!(got.len(), 1, "{got:?}");
+        assert!(got[0].starts_with("http://127.0.0.1:"), "{got:?}");
+        assert_eq!(ui.notice.as_deref(), Some("プレビューをブラウザで開きました"));
+        assert!(!root.exists(), "ディスクへは書かない");
     }
 
     /// 相手の矢印（`cur`）は、すぐの描き直しを頼まない。描く欄が出ている時だけ、まとめて後で描く。

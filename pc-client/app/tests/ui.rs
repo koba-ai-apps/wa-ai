@@ -39,12 +39,45 @@ fn harness_dt(selected: &str, size: [f32; 2], dt: f32) -> Harness<'static, State
 
 /// 試験の描画の土台。GPU の検査の層は切る: 試験ごとに作る装置が、検査の層を並列に有効にし直して別の装置を壊し、
 /// 実行ファイルごと落ちることがあった（コード 2173・0xc0000409）。
-fn renderer() -> egui_kittest::wgpu::WgpuTestRenderer {
+fn wgpu_renderer() -> egui_kittest::wgpu::WgpuTestRenderer {
     let mut setup = egui_kittest::wgpu::default_wgpu_setup();
     if let egui_wgpu::WgpuSetup::CreateNew(new) = &mut setup {
         new.instance_descriptor.flags = egui_wgpu::wgpu::InstanceFlags::empty();
     }
     egui_kittest::wgpu::WgpuTestRenderer::from_setup(setup)
+}
+
+/// 試験の描画は、写しを撮る試験だけが装置を作り（初めて描く時）、作る・描く・捨てるを 1 度に 1 つずつにする。
+/// 試験ごとの装置を並列に使うと、Windows のソフトの描画（d3d10warp.dll）の中で時々メモリが壊れ、実行ファイルごと落ちた。
+struct OneAtATime(Option<egui_kittest::LazyRenderer>);
+
+static DRAWING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn drawing() -> std::sync::MutexGuard<'static, ()> {
+    DRAWING.lock().unwrap_or_else(|e| e.into_inner()) // ほかの試験が描く途中で落ちても続ける
+}
+
+impl egui_kittest::TestRenderer for OneAtATime {
+    fn handle_delta(&mut self, delta: &mut egui::TexturesDelta) {
+        let _one = drawing();
+        self.0.as_mut().expect("描画の土台").handle_delta(delta);
+    }
+
+    fn render(&mut self, ctx: &egui::Context, output: &egui::FullOutput) -> Result<image::RgbaImage, String> {
+        let _one = drawing();
+        self.0.as_mut().expect("描画の土台").render(ctx, output)
+    }
+}
+
+impl Drop for OneAtATime {
+    fn drop(&mut self) {
+        let _one = drawing();
+        self.0 = None;
+    }
+}
+
+fn renderer() -> OneAtATime {
+    OneAtATime(Some(egui_kittest::LazyRenderer::new(wgpu_renderer)))
 }
 
 /// 答えの中身の印を外した並び（印そのものは `perm_` の試験で確かめる）。
@@ -7929,7 +7962,7 @@ fn png_bytes(w: u32, h: u32) -> Vec<u8> {
 const OID_A: &str = "0123456789ab";
 
 fn obj_block(seq: u64, oid: &str, kind: ObjKind, name: &str, size: u64, state: ObjState) -> Block {
-    Block { seq, ms: NOW_MS, kind: BlockKind::Object(ObjCard { oid: oid.into(), kind, name: name.into(), size, state }) }
+    Block { seq, ms: NOW_MS, kind: BlockKind::Object(ObjCard { oid: oid.into(), kind, name: name.into(), size, state, artifact: false }) }
 }
 
 fn put_obj(h: &mut Harness<'_, State>, b: Block) {
@@ -20309,5 +20342,91 @@ fn remote_menu_shot(name: &str, skin: ui::SkinId, dark: bool, lang: Pref) {
     h.input_mut().events.push(egui::Event::PointerGone);
     h.run();
     snapshot(&mut h, name);
+    i18n::set_pref(Pref::Ja);
+}
+
+// ---------------------------------------------------------------- プレビュー（HTML・アーティファクトの束・種類 w）
+
+fn preview_block(seq: u64, name: &str, artifact: bool, state: ObjState) -> Block {
+    let mut b = obj_block(seq, "eeeeeeeeeeee", ObjKind::Preview, name, 20_000, state);
+    if let BlockKind::Object(c) = &mut b.kind {
+        c.artifact = artifact;
+    }
+    b
+}
+
+#[test]
+fn a_preview_card_has_a_preview_button_and_only_a_press_asks_for_the_bundle() {
+    let mut h = harness(DONE, [1500.0, 800.0]);
+    h.run();
+    let seq = detail_mut(&mut h, DONE).blocks.last().unwrap().seq + 1;
+    put_obj(&mut h, preview_block(seq, "見本の画面", false, ObjState::Idle));
+    for _ in 0..4 {
+        h.step();
+    }
+    assert!(obj_actions(&h).is_empty(), "見えただけでは取らない");
+    let row = h.get_by_role_and_label(Role::Button, "ファイル: 見本の画面").rect();
+    let button = h.get_by_role_and_label(Role::Button, "プレビュー").rect();
+    assert!(row.contains_rect(button), "ボタンは札の行の中: {row:?} {button:?}");
+    // ボタン: そのまま開く（右のパネルの選びは変えない）
+    h.get_by_role_and_label(Role::Button, "プレビュー").click();
+    h.run();
+    assert_eq!(obj_actions(&h), vec![Action::ObjOpen { session: DONE.into(), oid: "eeeeeeeeeeee".into() }]);
+    assert_eq!(count(&h, "添付ファイルの一覧へ"), 0);
+    // 行: 右のパネルで出す。そこにも「プレビュー」だけ（保存は無い）
+    open_obj(&mut h, "見本の画面");
+    h.get_by_role_and_label(Role::Button, "添付ファイルの一覧へ");
+    assert_eq!(count(&h, "プレビュー"), 2);
+    assert_eq!((count(&h, "保存"), count(&h, "保存して開く")), (0, 0));
+    assert_eq!(obj_actions(&h).len(), 1, "行を押しただけでは取らない");
+    // 運んでいる間は押せない・取れなかった訳は出る
+    put_obj(&mut h, preview_block(seq, "見本の画面", false, ObjState::Loading));
+    assert!(h.get_all_by_role_and_label(Role::Button, "プレビュー").all(|b| b.accesskit_node().is_disabled()));
+    put_obj(&mut h, preview_block(seq, "見本の画面", false, ObjState::Failed("大きすぎて運べません".into())));
+    h.get_by_label_contains("大きすぎて運べません");
+    // アーティファクトと分かった物は、右のパネルの種類の字が替わる
+    put_obj(&mut h, preview_block(seq, "見本の画面", true, ObjState::Idle));
+    h.get_by_label_contains("アーティファクト");
+}
+
+#[test]
+fn a_preview_card_and_its_button_fit_every_look_and_language_in_narrow_and_wide_windows() {
+    i18n::isolate_thread();
+    let long = "とても長い題の見本の画面 a-very-long-title-of-a-mock-screen-that-cannot-fit-in-one-row-at-all";
+    for (skin, dark) in PAIR_LOOKS {
+        for lang in [Pref::Ja, Pref::En] {
+            for size in [[640.0, 420.0], [1100.0, 720.0]] {
+                let what = format!("{skin:?} dark={dark} {lang:?} {size:?}");
+                let look = skin.clone();
+                let mut h = harness_init(DONE, size, 0.25, move |_, u| {
+                    u.skin = look;
+                    u.dark = dark;
+                    u.lang_pref = lang;
+                });
+                h.run();
+                let seq = detail_mut(&mut h, DONE).blocks.last().unwrap().seq + 1;
+                put_obj(&mut h, preview_block(seq, long, true, ObjState::Failed("大きすぎて運べません".into())));
+                for _ in 0..4 {
+                    h.step();
+                }
+                let (row_label, button_label) = (if lang == Pref::En { format!("File: {long}") } else { format!("ファイル: {long}") }, i18n::t("preview.button"));
+                let row = h.get_by_role_and_label(Role::Button, &row_label).rect();
+                let button = h.get_by_role_and_label(Role::Button, button_label).rect();
+                assert!(button.left() >= row.left() + 24.0 && button.right() <= row.right() + 0.5 && button.top() >= row.top() - 0.5 && button.bottom() <= row.bottom() + 0.5, "{what}: ボタンが札に収まらない: {row:?} {button:?}");
+                assert!(row.left() >= -0.5 && row.right() <= size[0] + 0.5 && button.right() <= size[0] + 0.5, "{what}: 横にはみ出る: {row:?} {button:?}");
+                h.get_by_role_and_label(Role::Button, button_label).click();
+                h.run();
+                assert_eq!(obj_actions(&h).last(), Some(&Action::ObjOpen { session: DONE.into(), oid: "eeeeeeeeeeee".into() }), "{what}");
+                // 右のパネルが出せない幅では、行を押しても開く
+                if size[0] < 700.0 {
+                    let before = obj_actions(&h).len();
+                    put_obj(&mut h, preview_block(seq, long, true, ObjState::Idle));
+                    h.get_by_role_and_label(Role::Button, &row_label).click();
+                    h.run();
+                    assert_eq!(obj_actions(&h).len(), before + 1, "{what}: 行を押して開く");
+                }
+            }
+        }
+    }
     i18n::set_pref(Pref::Ja);
 }

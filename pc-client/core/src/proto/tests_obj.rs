@@ -114,3 +114,37 @@ fn objfile_cap_gates_the_declaration_and_kind_f_oput_parses() {
         Some(Msg::ObjPut { lid: LID_A.into(), oid: OID.into(), size: 1234, kind: ObjKind::File, name: "sample-1.0.17.apk".into() })
     );
 }
+
+#[test]
+fn preview_cap_gates_the_declaration_and_kind_w_parses() {
+    let old = caps(CAPS_NEW);
+    assert!(!old.can_preview() && !old.allows(CMD_PREVIEW_ON) && !old.allows(CMD_PREVIEW_OFF));
+    let with_w = caps(&format!("{CAPS_NEW} preview"));
+    assert!(with_w.can_preview() && with_w.allows(CMD_PREVIEW_ON) && with_w.allows(CMD_PREVIEW_OFF));
+    assert!(!with_w.allows("preview 2") && !with_w.allows("preview") && !with_w.allows("preview 1 x"));
+    assert!(!caps("conv convsay preview").can_preview(), "objs が無ければ preview だけでは足りない");
+    assert_eq!((ObjKind::from_char("w"), ObjKind::Preview.as_char()), (Some(ObjKind::Preview), 'w'));
+    assert_eq!(
+        parse(&format!("oput {LID_A} {OID} 1234 w {}", enc("見本"))),
+        Some(Msg::ObjPut { lid: LID_A.into(), oid: OID.into(), size: 1234, kind: ObjKind::Preview, name: "見本".into() })
+    );
+}
+
+#[test]
+fn a_preview_co_line_says_artifact_with_a_last_field_and_unknown_fields_are_ignored() {
+    let co = |tail: &str, kind: &str, name: &str| parse(&format!("co 3 17 5 {OID} {kind} 100 {}{tail}", enc(name)));
+    let read = |m: Option<Msg>| match m {
+        Some(Msg::Obj(o)) => Some((o.name, o.artifact)),
+        _ => None,
+    };
+    assert_eq!(read(co("", "w", "見本")), Some(("見本".to_owned(), false)), "無ければ HTML");
+    assert_eq!(read(co(" a", "w", "見本")), Some(("見本".to_owned(), true)));
+    assert_eq!(read(co(" zz", "w", "見本")), Some(("見本".to_owned(), false)), "知らない欄は読み捨てる");
+    assert_eq!(read(co(" a zz", "w", "見本")), Some(("見本".to_owned(), true)));
+    assert_eq!(read(co("", "w", "見本\ta")), Some(("見本".to_owned(), true)), "題の欄にタブで足した形");
+    assert_eq!(read(co("", "w", "見本\tzz")), Some(("見本".to_owned(), false)));
+    for kind in ["i", "m", "h", "p", "f"] {
+        assert_eq!(co(" a", kind, "x"), None, "ほかの種類の形は変えない: {kind}");
+        assert_eq!(read(co("", kind, "x\ta")), Some(("x a".to_owned(), false)));
+    }
+}

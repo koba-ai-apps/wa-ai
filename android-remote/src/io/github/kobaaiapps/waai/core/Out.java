@@ -199,6 +199,11 @@ public final class Out {
             return false;
         }
 
+        /** サーバーがプレビュー（preview 1・種類 w）を受けると言った（caps に preview）。 */
+        default boolean preview() {
+            return false;
+        }
+
         /** サーバーが会話ごとの作業フォルダ・作った時刻・枝（smeta 1 を受け、sm の行を送る）と言った（caps に smeta）。 */
         default boolean smeta() {
             return false;
@@ -771,6 +776,7 @@ public final class Out {
                 || line.startsWith(Alias.CAP + " ") && t.alias() && t.conv()   // 会話の呼び名（alias を言わないサーバーは知らない命令で切る＝送らない）
                 || line.startsWith(KeepAlive.CAP + " ") && t.keepalive() && t.conv()   // 裏の会話の「自動で再起動」（keepalive を言わないサーバーは知らない命令で切る＝送らない）
                 || (line.equals(Objs.CMD_FILE_ON) || line.equals(Objs.CMD_FILE_OFF)) && t.objs() && t.objFile()   // SendUserFile の汎用ファイル（objfile を言わないサーバーへは送らない）
+                || (line.equals(Objs.CMD_PREVIEW_ON) || line.equals(Objs.CMD_PREVIEW_OFF)) && t.objs() && t.preview()   // プレビュー（preview を言わないサーバーへは送らない）
                 || line.startsWith("oget ") && t.objs() && t.convSay()))   // 物の中身を取る（objs を言わないサーバーは知らない命令で切る＝送らない）
             return Res.DOWN;
         return count(t.send(line)) ? Res.OK : Res.DOWN;
@@ -949,6 +955,12 @@ public final class Out {
     public synchronized boolean canObjFile() {
         Tcp t = chooser();
         return t != null && t.conv() && t.cliLive() && t.cliAgy() && t.cliAuth() && t.cliAuth2() && t.convSay() && t.objs() && t.objFile();
+    }
+
+    /** 今の道のサーバーが、プレビュー（種類 w・preview 1）を出せる。 */
+    public synchronized boolean canPreview() {
+        Tcp t = chooser();
+        return t != null && t.conv() && t.cliLive() && t.cliAgy() && t.cliAuth() && t.cliAuth2() && t.convSay() && t.objs() && t.preview();
     }
 
     /** 今の道のサーバーが、一覧に出す CLI の会話の日数を選べる（cliall <日数>）。 */

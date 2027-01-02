@@ -29,11 +29,16 @@ public final class Objs {
     private static final Pattern GEN = Pattern.compile("\\d{1,9}");
     private static final Pattern NUM = Pattern.compile("\\d{1,18}");
     private static final Pattern SIZE = Pattern.compile("\\d{1,10}");
-    private static final Pattern KIND = Pattern.compile("[imhpf]");
+    private static final Pattern KIND = Pattern.compile("[imhpfw]");
     /** SendUserFile の汎用ファイル（種類 f）の cap と宣言行。 */
     public static final String CAP_FILE = "objfile";
     public static final String CMD_FILE_ON = "objfile 1";
     public static final String CMD_FILE_OFF = "objfile 0";
+    /** プレビュー（種類 w＝HTML とアーティファクトの zip の束・約束は waai-release/PREVIEW.md）の cap と宣言行。 */
+    public static final String CAP_PREVIEW = "preview";
+    public static final String CMD_PREVIEW_ON = "preview 1";
+    public static final String CMD_PREVIEW_OFF = "preview 0";
+    private static final Pattern MARK = Pattern.compile("[0-9a-f]{16}");
     private static final Pattern WORD = Pattern.compile("[a-z]{1,12}");
     private static final Pattern SHA = Pattern.compile("[0-9a-fA-F]{64}");
     private static final Pattern B64 = Pattern.compile("[A-Za-z0-9_-]+");
@@ -61,20 +66,52 @@ public final class Objs {
         return oid != null && OID.matcher(oid).matches();
     }
 
-    /** 「co <番> <通し> <時刻ms> <oid> <種類> <大きさ> <名前 b64>」（署名を外した形）→ 物の塊。形が違えば null。 */
+    /**
+     * 「co <番> <通し> <時刻ms> <oid> <種類> <大きさ> <名前 b64>」（署名を外した形）→ 物の塊。形が違えば null。
+     * 種類 w は、アーティファクトなら欄が 1 つ増える（a）＝名前の中の「題⇥a」か、名前の後ろの欄「a」。どちらでも読み、知らない欄は無視する。
+     */
     public static Conv.Block co(String body) {
         String[] p = body == null ? new String[0] : body.split(" ", -1);
-        if (p.length != 8 || !p[0].equals("co") || !GEN.matcher(p[1]).matches() || !NUM.matcher(p[2]).matches()
+        if (p.length < 8 || !p[0].equals("co") || !GEN.matcher(p[1]).matches() || !NUM.matcher(p[2]).matches()
                 || !NUM.matcher(p[3]).matches() || !OID.matcher(p[4]).matches() || !KIND.matcher(p[5]).matches()
                 || !SIZE.matcher(p[6]).matches()) return null;
+        boolean preview = p[5].equals("w");
+        if (!preview && p.length != 8) return null;
         String name = Conv.text(p[7]);
         if (name == null) return null;
-        return new Conv.Block(Integer.parseInt(p[1]), Long.parseLong(p[2]), Long.parseLong(p[3]), p[4], p[5].charAt(0),
-                Long.parseLong(p[6]), cleanName(name));
+        boolean artifact = false;
+        if (preview) {   // w の名前は道ではなく題
+            String[] f = name.split("\t", -1);
+            artifact = f.length > 1 && f[1].equals("a") || p.length > 8 && p[8].equals("a");
+            name = cleanTitle(f[0]);
+        } else {
+            name = cleanName(name);
+        }
+        Conv.Block b = new Conv.Block(Integer.parseInt(p[1]), Long.parseLong(p[2]), Long.parseLong(p[3]), p[4], p[5].charAt(0), Long.parseLong(p[6]), name);
+        b.artifact = artifact;
+        if (preview) for (int i = 8; i < p.length; i++) if (MARK.matcher(p[i]).matches()) b.okey = Long.parseLong(p[i].substring(0, 15), 16);
+        return b;
     }
 
     /** 名前の表示用: 制御の字・向きを変える字を空白にし、100 字まで（道の区切りは「/」「\」以降だけ残す）。 */
     public static String cleanName(String s) {
+        String r = shown(s);
+        int sl = Math.max(r.lastIndexOf('/'), r.lastIndexOf('\\'));
+        if (sl >= 0 && sl + 1 < r.length()) r = r.substring(sl + 1);
+        return cut(r);
+    }
+
+    /** 題の表示用（{@link #cleanName} と同じ・「/」は題の字なので残す）。 */
+    public static String cleanTitle(String s) {
+        return cut(shown(s));
+    }
+
+    private static String cut(String r) {
+        if (r.codePointCount(0, r.length()) > 100) r = r.substring(0, r.offsetByCodePoints(0, 100));
+        return r.isEmpty() ? Msg.t("objs.noname") : r;
+    }
+
+    private static String shown(String s) {
         if (s == null) return "";
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < s.length(); ) {
@@ -85,11 +122,7 @@ public final class Objs {
             if (t == Character.CONTROL || t == Character.LINE_SEPARATOR || t == Character.PARAGRAPH_SEPARATOR) b.append(' ');
             else b.appendCodePoint(cp);
         }
-        String r = b.toString().trim();
-        int sl = Math.max(r.lastIndexOf('/'), r.lastIndexOf('\\'));
-        if (sl >= 0 && sl + 1 < r.length()) r = r.substring(sl + 1);
-        if (r.codePointCount(0, r.length()) > 100) r = r.substring(0, r.offsetByCodePoints(0, 100));
-        return r.isEmpty() ? Msg.t("objs.noname") : r;
+        return b.toString().trim();
     }
 
     /** 取る頼み「oget <会話> <oid>」。形が違えば null。 */
@@ -130,7 +163,7 @@ public final class Objs {
                         || !KIND.matcher(p[4]).matches()) return null;
                 String name = Conv.text(p[5]);
                 if (name == null) return null;
-                return new Ev('p', p[1], p[2], Long.parseLong(p[3]), p[4].charAt(0), cleanName(name), 0, null, null, null);
+                return new Ev('p', p[1], p[2], Long.parseLong(p[3]), p[4].charAt(0), p[4].charAt(0) == 'w' ? cleanTitle(name) : cleanName(name), 0, null, null, null);
             }
             case "odat": {
                 if (p.length != 4 || !OID.matcher(p[1]).matches() || !SIZE.matcher(p[2]).matches() || p[3].length() > DAT_B64_MAX
@@ -180,6 +213,7 @@ public final class Objs {
             case 'h': return "HTML";
             case 'p': return "PDF";
             case 'f': return Msg.t("obj.file");
+            case 'w': return Msg.t("obj.preview");
             default: return Msg.t("tab.docs");
         }
     }
@@ -192,6 +226,7 @@ public final class Objs {
             case 'h': return "HTML";
             case 'p': return "PDF";
             case 'f': return "FILE";
+            case 'w': return Msg.t("obj.preview");
             default: return Msg.t("tab.docs");
         }
     }
@@ -232,6 +267,7 @@ public final class Objs {
             case 'm': return "text/markdown";
             case 'h': return "text/html";
             case 'p': return "application/pdf";
+            case 'w': return "application/zip";
             case 'f': {
                 switch (fileExt(name)) {
                     case "apk": return "application/vnd.android.package-archive";
@@ -262,6 +298,7 @@ public final class Objs {
             case 'm': return "md";
             case 'h': return "html";
             case 'p': return "pdf";
+            case 'w': return "zip";
             case 'f': {
                 String fe = fileExt(name);
                 return fe.isEmpty() ? "bin" : fe;
@@ -282,7 +319,7 @@ public final class Objs {
 
     // ---- 受け取った物
 
-    /** 受け取り終えた物（sha256 まで照らした中身）。coSize＝co の大きさ（co が変われば古い物）。 */
+    /** 受け取り終えた物（sha256 まで照らした中身）。coSize＝co の照らす値 okey（ふつうは大きさ・co が変われば古い物）。 */
     public static final class Entry {
         public final String oid;
         public final char kind;
@@ -422,7 +459,7 @@ public final class Objs {
             return cache.size();
         }
 
-        /** その物の今の様子。coSize＝今の co の大きさ（違う物は「無い」と同じ）。 */
+        /** その物の今の様子。coSize＝今の co の照らす値 okey（違う物は「無い」と同じ）。 */
         public Status status(String oid, long coSize) {
             Entry e = cache.get(oid);
             if (e != null) {

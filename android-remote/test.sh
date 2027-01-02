@@ -16,7 +16,7 @@ bash "$here/test/defaults-check.sh"
     "$here/test/BulkIntegrationTest.java" "$here/test/DockTest.java" "$here/test/NoteTest.java" "$here/test/NoteIntegrationTest.java" \
     "$here/src/io/github/kobaaiapps/waai/NewConvLogic.java" "$here/test/NewConvTest.java" \
     "$here/test/SkinTableTest.java" "$here/test/AgentMarkTest.java" "$here/test/StateMarkTest.java" "$here/test/BtPeerTest.java" "$here/test/ConvListTest.java" "$here/test/ReadTest.java" "$here/test/BarTest.java" "$here/test/AskTest.java" "$here/test/ObjsTest.java" "$here/test/ListGroupTest.java" "$here/test/FrontTest.java" "$here/test/ResumeTest.java" "$here/test/CliSayTest.java" "$here/test/CliKeepTest.java" "$here/test/TermTest.java" \
-    "$here/test/HintHoldTest.java" "$here/test/SideTest.java" "$here/test/SrvQTest.java" \
+    "$here/test/HintHoldTest.java" "$here/test/SideTest.java" "$here/test/SrvQTest.java" "$here/test/PreviewTest.java" \
     "$here/test/FoldTest.java" "$here/test/PhoneAuditTest.java" "$here/test/CtrlTest.java" "$here/test/SettingsKeepTest.java" \
     "$here/test/ToolRunTest.java" "$here/test/WordsTest.java" "$here/test/ComposerGateTest.java" "$here/test/CopyTest.java" "$here/test/JumpTest.java" "$here/test/MkdirTest.java" "$here/test/CapTest.java" "$here/test/CanTest.java" "$here/test/FwdTest.java" "$here/test/SugTest.java" "$here/test/ProjTest.java" "$here/test/OfflineTest.java" "$here/test/HandoffTest.java" "$here/test/ConvTabsTest.java" "$here/test/ArchTest.java" "$here/test/UsageBarTest.java" "$here/test/GroupCardTest.java" "$here/test/MsgTest.java" "$here/test/TextScaleTest.java" \
     "$here/../android-common/update/src/io/github/kobaaiapps/update/Update.java" "$here/../android-common/update/test/UpdateTest.java" "$here/test/DefaultsTest.java" \
@@ -71,6 +71,7 @@ bash "$here/test/defaults-check.sh"
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" CtrlTest "$here"   # 画面共有の「Ctrl」の列（キーの表と覚え・開け閉め・並び・送る行）
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" SettingsKeepTest "$here"   # 設定の頁（位置を保つ・スキンごとの書体・画面の明るさ・並び）
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" FirstRunTest "$here"   # 初めての案内・QR を読めない時の次の手・apk の中の許諾の全文・画面のつなぎ
+"$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" PreviewTest "$here"   # プレビュー（zip の束・CSP・住所の判断・型・caps と宣言・WebView の守りがソースにある事）
 "$JAVA_HOME/bin/java" -cp "$out" UpdateTest
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" ReleaseTest   # 公開版の更新の道（GitHub の Releases）の部品
 "$JAVA_HOME/bin/java" -Dfile.encoding=UTF-8 -cp "$out" OwnNetTest    # 自分の網（自分用は組む時の網のまま）
